@@ -176,7 +176,7 @@ class NativeIntentResolver(private val catalog: NativeIntentCatalog) {
         val write = NativeText.isWriteRequest(normalized)
         val ranked = models.map { model ->
             val matched = query.intersect(model.counts.keys)
-            val exact = model.examples.any { NativeText.normalize(it) == normalized }
+            val exact = model.intent.examples.any { NativeText.normalize(it) == normalized }
             Ranked(
                 model = model,
                 exact = exact,
