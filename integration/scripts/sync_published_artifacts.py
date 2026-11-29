@@ -182,10 +182,10 @@ def sync() -> bool:
     module = by_id["zairenkai-module"]
     old_version = str(module.get("module_version", "0.0.0"))
     new_version = art["module_version"]
-    if semver("v" + new_version) < semver("v" + old_version):
+    if semver("module-v" + new_version) < semver("module-v" + old_version):
         print(f"Published artifact v{new_version} is older than the App's v{old_version} pin; refusing downgrade.")
         return False
-    if semver("v" + new_version) == semver("v" + old_version) and module.get("release_artifact", {}).get("asset_sha256") == art["asset_sha256"]:
+    if semver("module-v" + new_version) == semver("module-v" + old_version) and module.get("release_artifact", {}).get("asset_sha256") == art["asset_sha256"]:
         print(f"App already pins the published Modules v{new_version} artifact and digest.")
         return False
 

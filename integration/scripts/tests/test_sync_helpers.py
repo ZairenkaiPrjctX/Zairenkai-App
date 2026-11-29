@@ -20,6 +20,7 @@ fetch_artifact = load("fetch_module_artifact", ROOT / "integration/scripts/fetch
 class ArtifactSyncTests(unittest.TestCase):
     def test_semver_and_repository_scope(self):
         self.assertEqual((0, 3, 2), artifact_sync.semver("module-v0.3.2"))
+        self.assertLess(artifact_sync.semver("module-v0.3.4"), artifact_sync.semver("module-v0.3.5"))
         self.assertIsNone(artifact_sync.semver("module-v0.3.2-beta.1"))
         self.assertEqual("ZairenkaiPrjctX/Zairenkai-Release", artifact_sync.RELEASE_REPO)
         self.assertEqual("ZairenkaiPrjctX/Zairenkai-Release", fetch_artifact.RELEASE_REPO)

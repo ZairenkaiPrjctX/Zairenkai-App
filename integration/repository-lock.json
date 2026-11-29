@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "locked_at": "2026-10-29",
+  "locked_at": "2026-11-29",
   "note": "Exact immutable component revisions consumed by the App. Current source pins were rechecked against the ZairenkaiPrjctX dev branch heads on 2026-10-27. The Core/FAS contract pins remain coupled to the published module until a later module release is published; component release artifacts are consumed only when pinned by manifest SHA-256 and archive digest.",
   "components": [
     {
@@ -57,11 +57,11 @@
       "repository": "ZairenkaiPrjctX/Zairenkai-Core",
       "url": "https://github.com/ZairenkaiPrjctX/Zairenkai-Core.git",
       "branch": "dev",
-      "commit": "345fc7f8c9e192c6a5b7d4e4f923f3b2b3cf33fb",
+      "commit": "25e308f1cd60217506cf45efb480c1b99800f3cc",
       "merged": true,
       "packaging": "not packaged separately; the app calls zcored from the installed zairenkai module through root: zcored ctl, protocol v1",
       "license": "Apache-2.0 (LICENSE, NOTICE at this commit); no code is copied into the app.",
-      "note": "Core 345fc7f, the merge of Core #3 into dev (its tree differs from the PR commit 8931cbb only in AGENT/PROJECT_CONTEXT.md): adds the tuning adapter (runs ztune capabilities|telemetry|apply; tuning resources stay read-only unless ztune reports an exact-device write authorization) and the tuning method, on top of the single-module paths. Must equal the zairenkai-core commit in Zairenkai-Modules' components.lock.json (build-components.sh checks it).",
+      "note": "Pinned from the published Modules artifact manifest module-v0.3.5; must match its bundled component commit.",
       "integration_status": "implemented"
     },
     {
@@ -69,11 +69,11 @@
       "repository": "ZairenkaiPrjctX/Zairenkai-FAS",
       "url": "https://github.com/ZairenkaiPrjctX/Zairenkai-FAS.git",
       "branch": "dev",
-      "commit": "1c453db5b2ac6a49b18627408928d30ba51e063f",
+      "commit": "3af15a15a740bdfa50ba04a6b881f126450cbf15",
       "merged": true,
       "packaging": "not packaged separately; the app calls zfasd from the installed zairenkai module through root: zfasd ctl (status schema 1, docs/INTEGRATION.md)",
       "license": "Apache-2.0 (LICENSE, NOTICE at this commit); no code is copied into the app.",
-      "note": "FAS 1c453db, the merge of FAS #4 into dev (its tree differs from the PR commit 99cfb18 only in AGENT/PROJECT_CONTEXT.md and docs/INTEGRATION.md): data under /data/adb/zairenkai/fas. Must equal the zairenkai-fas commit in Zairenkai-Modules' components.lock.json (build-components.sh checks it).",
+      "note": "Pinned from the published Modules artifact manifest module-v0.3.5; must match its bundled component commit.",
       "integration_status": "implemented"
     },
     {
@@ -81,7 +81,7 @@
       "repository": "ZairenkaiPrjctX/Zairenkai-Modules",
       "url": "https://github.com/ZairenkaiPrjctX/Zairenkai-Modules.git",
       "branch": "dev",
-      "commit": "a3efff654c1d4f936d1bf2417af586f71e44b6dd",
+      "commit": "ac8954ef1570061183c7f77780827c369e5fc86b",
       "merged": true,
       "packaging": "the single Magisk/KernelSU/APatch module zip (arm64-v8a), assembled by the repository's scripts/assemble.py from the Core, FAS and Tuning commits its components.lock.json pins; packaged as assets/system-modules/zairenkai.zip and installed only on the user's request through the root manager's own installer",
       "abis": [
@@ -89,7 +89,33 @@
       ],
       "license": "Aggregate: Zairenkai-Modules, Core and FAS are Apache-2.0; ztune (Zairenkai-Tuning 0c226b2) is GPL-3.0-only and ships with its licence and Corresponding Source (source/zairenkai-tuning-<commit>-src.tar.gz) in the zip. Each component's licence files are under licenses/<component>/.",
       "integration_status": "implemented",
-      "note": "Pinned to Zairenkai-Modules dev a3efff654c1d4f936d1bf2417af586f71e44b6dd, the source commit used for the currently published v0.3.1 release. App must take Core/FAS from that module lock until a v0.3.2 module artifact is published and verified."
+      "note": "Synced to published module release module-v0.3.5 at immutable source commit ac8954ef1570061183c7f77780827c369e5fc86b. The App verifies artifact-manifest.json from the central Release repository, zip size/SHA-256, module version, component commits and installer-source equality before packaging it.",
+      "module_version": "0.3.5",
+      "module_version_code": 305,
+      "release_artifact": {
+        "repository": "ZairenkaiPrjctX/Zairenkai-Modules",
+        "release_repository": "ZairenkaiPrjctX/Zairenkai-Release",
+        "release_tag": "module-v0.3.5",
+        "asset_name": "zairenkai-v0.3.5.zip",
+        "asset_sha256": "8a7366d25119dda41b78cfd0cf0b7e5610f984e9512fc68045339e478fb442c0",
+        "asset_size_bytes": 4424033,
+        "manifest_name": "artifact-manifest.json",
+        "manifest_sha256": "f6786db4f0ffe8daeb7974361a8e32bc43d67484e3a4363be38559002757131e",
+        "component_commits": {
+          "zairenkai-core": {
+            "repository": "ZairenkaiPrjctX/Zairenkai-Core",
+            "commit": "25e308f1cd60217506cf45efb480c1b99800f3cc"
+          },
+          "zairenkai-fas": {
+            "repository": "ZairenkaiPrjctX/Zairenkai-FAS",
+            "commit": "3af15a15a740bdfa50ba04a6b881f126450cbf15"
+          },
+          "zairenkai-tuning": {
+            "repository": "ZairenkaiPrjctX/Zairenkai-Tuning",
+            "commit": "1bd9c497a2f783f188cd7cfa02b69047a71b85af"
+          }
+        }
+      }
     }
   ]
 }
