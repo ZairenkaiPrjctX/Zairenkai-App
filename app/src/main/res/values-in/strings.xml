@@ -467,11 +467,6 @@
     <string name="ai_fact_enabled">Aktif</string>
     <string name="ai_fact_profile">Profil</string>
     <string name="ai_fact_fps">FPS</string>
-    <string name="ai_fact_tuning_soc">Platform</string>
-    <string name="ai_fact_tuning_cpu">CPU</string>
-    <string name="ai_fact_tuning_gpu">GPU</string>
-    <string name="ai_fact_tuning_memory">Memori</string>
-    <string name="ai_fact_tuning_storage">Penyimpanan</string>
     <string name="ai_fact_art_version">Versi zart</string>
     <string name="ai_fact_art_module">Modul ART</string>
     <string name="ai_fact_art_isa">Varian ISA</string>
@@ -744,8 +739,8 @@
     <string name="about_privacy">Privasi</string>
     <string name="about_privacy_data">Tanpa akun, tanpa pelacakan</string>
     <string name="about_privacy_data_body">Tanpa analitik, iklan, atau laporan crash. Pengaturan tetap di perangkat ini.</string>
-    <string name="about_privacy_network">Jaringan hanya untuk pembaruan dan model</string>
-    <string name="about_privacy_network_body">Hanya pengecekan dan unduhan pembaruan, serta unduhan model yang Anda mulai, yang menghubungi GitHub. Data perangkat tidak pernah keluar dari perangkat.</string>
+    <string name="about_privacy_network">Jaringan hanya untuk pembaruan</string>
+    <string name="about_privacy_network_body">Hanya pengecekan dan unduhan pembaruan yang menghubungi GitHub. Data perangkat tidak pernah keluar dari perangkat.</string>
     <string name="about_privacy_root">Root hanya saat Anda izinkan</string>
     <string name="about_privacy_root_body">Tidak ada perintah root sebelum Anda mengaktifkan root, dan setiap perubahan melalui Core.</string>
     <string name="about_links">Tautan</string>
@@ -782,7 +777,6 @@
     <string name="ai_fact_tuning_gpu">Telemetri GPU</string>
     <string name="ai_fact_tuning_memory">Telemetri memori</string>
     <string name="ai_fact_tuning_storage">Scheduler penyimpanan</string>
-    <string name="ai_try_note_tools_only">Pemeriksaan cepat perangkat sudah dapat digunakan. Impor model untuk pertanyaan bebas.</string>
     <string name="security_center_title">Pusat Keamanan Zairenkai</string>
     <string name="security_center_subtitle">Ringkasan keamanan</string>
     <string name="security_center_description">Periksa status keamanan sistem, kerentanan yang diketahui, dan integritas modul Zairenkai.</string>

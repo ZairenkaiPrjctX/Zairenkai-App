@@ -487,11 +487,6 @@
     <string name="ai_fact_enabled">Enabled</string>
     <string name="ai_fact_profile">Profile</string>
     <string name="ai_fact_fps">FPS</string>
-    <string name="ai_fact_tuning_soc">Platform</string>
-    <string name="ai_fact_tuning_cpu">CPU</string>
-    <string name="ai_fact_tuning_gpu">GPU</string>
-    <string name="ai_fact_tuning_memory">Memory</string>
-    <string name="ai_fact_tuning_storage">Storage</string>
     <string name="ai_fact_art_version">zart version</string>
     <string name="ai_fact_art_module">ART module</string>
     <string name="ai_fact_art_isa">ISA variants</string>
@@ -767,8 +762,8 @@
     <string name="about_privacy">Privacy</string>
     <string name="about_privacy_data">No account, no tracking</string>
     <string name="about_privacy_data_body">No analytics, no advertising, no crash reports. Settings stay on this device.</string>
-    <string name="about_privacy_network">Network only for updates and the model</string>
-    <string name="about_privacy_network_body">Only the update check and download, and the model download you start, talk to GitHub. Device data never leaves the device.</string>
+    <string name="about_privacy_network">Network only for updates</string>
+    <string name="about_privacy_network_body">Only the update check and download talk to GitHub. Device data never leaves the device.</string>
     <string name="about_privacy_root">Root only when you allow it</string>
     <string name="about_privacy_root_body">No root command runs before you enable root, and every change goes through Core.</string>
     <string name="about_links">Links</string>
@@ -806,7 +801,6 @@
     <string name="ai_fact_tuning_gpu">GPU telemetry</string>
     <string name="ai_fact_tuning_memory">Memory telemetry</string>
     <string name="ai_fact_tuning_storage">Storage scheduler</string>
-    <string name="ai_try_note_tools_only">Quick device checks work now. Import the on-device model to ask open-ended questions.</string>
     <string name="security_center_title">Zairenkai Security Center</string>
     <string name="security_center_subtitle">Security overview</string>
     <string name="security_center_description">Review system security status, known vulnerabilities, and Zairenkai module integrity.</string>
