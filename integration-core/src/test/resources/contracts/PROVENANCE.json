@@ -1,9 +1,9 @@
 {
   "captured_by": "integration/scripts/capture-contracts.sh",
   "host": "Linux container (no Android services: device inputs report unavailable)",
-  "zart": "0d8cd7248d7aff3504077b4f3e63af1bf6bf282c",
-  "zthermal": "3bc71fea9d2317db10ee551aede857de1448f90f",
-  "zcored": "345fc7f8c9e192c6a5b7d4e4f923f3b2b3cf33fb",
-  "zfasd": "1c453db5b2ac6a49b18627408928d30ba51e063f",
-  "ztune": "0c226b27771c0e0274feb6435b36c8d90487a814"
+  "zart": "6e7f847b78761fbae02cd351541d24b36bd5382d",
+  "zthermal": "21aaa9739b83b741df23f3c7ad54c1c4849fe8cc",
+  "zcored": "25e308f1cd60217506cf45efb480c1b99800f3cc",
+  "zfasd": "3af15a15a740bdfa50ba04a6b881f126450cbf15",
+  "ztune": "1bd9c497a2f783f188cd7cfa02b69047a71b85af"
 }

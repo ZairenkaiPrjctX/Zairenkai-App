@@ -1,11 +1,11 @@
 # System module catalog fixture
 
-`catalog.json` was regenerated from the public Zairenkai-Modules v0.3.1 release ZIP and the
-matching Modules source commit `a3efff654c1d4f936d1bf2417af586f71e44b6dd`, using
+`catalog.json` was regenerated from the central `module-v0.3.5` release ZIP and the matching
+Modules source commit `ac8954ef1570061183c7f77780827c369e5fc86b`, using
 `integration/scripts/module_asset.py`. The ZIP SHA-256 is
-`87ad7fe2dc89bb456fdf8435057f11603e73d51a8e14fce8680269dc99b06ee1` (verified against GitHub's
-published `.sha256` asset). This keeps the fixture's source commit aligned with
-`integration/repository-lock.json` and tests the actual released archive metadata.
+`8a7366d25119dda41b78cfd0cf0b7e5610f984e9512fc68045339e478fb442c0` (verified against the
+`artifact-manifest.json` published with the release). This keeps the fixture's source commit
+aligned with `integration/repository-lock.json` and tests the actual released archive metadata.
 
 The central matrix builder creates future App fixtures from its exact source snapshot; it does not
 modify this recorded release fixture.

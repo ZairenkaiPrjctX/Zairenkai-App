@@ -17,7 +17,8 @@
 #     zairenkai.zip, so the modules result carries an installed module and its version;
 #   - zcored ctl tuning on the host daemon, which has no ztune installed (Core's real error), and
 #     Core's own tuning adapter running ztune (built for the host from the commit
-#     Zairenkai-Modules locks) on this host's /sys and /proc, wrapped in Core's Response;
+#     Zairenkai-Modules locks) on this host's /sys and /proc, wrapped in Core's Response. Its
+#     fixture runner maps Core's protected /data/adb device path to the temporary host copy;
 #   - the module catalog build-components.sh wrote from the real module zips (run it first).
 # Requires: git read access to the repositories, Rust (stable), python3.
 set -euo pipefail
