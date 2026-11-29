@@ -106,7 +106,7 @@ class AiUiTest {
 
     @Test
     fun withoutTheAppAssetsNothingIsAskedAndNoDownloadExists() {
-        val vm = AiViewModel(host = host(), io = Dispatchers.Unconfined)
+        val vm = AiViewModel(host = CapturedAiHost(engineUnavailable = true), io = Dispatchers.Unconfined)
         show(vm, AvailabilityState.INITIALIZATION_FAILED)
         compose.onNodeWithContentDescription("Send").assertIsNotEnabled()
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("The App-owned intelligence assets could not be loaded", substring = true))

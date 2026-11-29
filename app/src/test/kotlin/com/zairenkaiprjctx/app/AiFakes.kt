@@ -34,13 +34,16 @@ internal class StandInDevice : AiDevice {
  * The real native agent over the App-owned fixtures (byte copies of the packaged tools.json and
  * intents.json). There is no model, runtime or generated answer to stand in for.
  */
-internal class CapturedAiHost(val device: StandInDevice = StandInDevice()) : LocalAiHost {
+internal class CapturedAiHost(
+    val device: StandInDevice = StandInDevice(),
+    private val engineUnavailable: Boolean = false,
+) : LocalAiHost {
     private fun copy(name: String) = File("../integration-core/src/test/resources/contracts/intelligence", name).readText()
     private val registry = AiToolRegistry.parse(copy("tools.json"))
     private val catalog = NativeIntentCatalog.parse(copy("intents.json"), registry)
     private val agent = LocalAgent(registry, NativeIntentResolver(catalog), device)
 
-    override val engine = AiEngineInfo(catalog.intents.size, registry.tools.size, "test")
+    override val engine = if (engineUnavailable) null else AiEngineInfo(catalog.intents.size, registry.tools.size, "test")
     override fun agent() = agent
     override suspend fun refreshAvailability() = Unit
 }
