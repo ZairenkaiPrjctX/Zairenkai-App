@@ -328,15 +328,13 @@
       "categories": [
         "local_ai"
       ],
-      "disposition": "integrated: zie-run (llama.cpp core, grammar-constrained to the closed tool registry) packaged as a native executable; the app runs read-only tools and sends system tools to Core as dry runs the user approves",
-      "integration_status": "implemented",
-      "app_capabilities": [
-        "intelligence.analysis (ask, import_model, delete_model)"
-      ],
-      "integration_mechanism": "lib/<abi>/libzierun.so run as the app's uid with a fixed argv; assets/intelligence/{tools.json,output.gbnf,model.json}; the model file is imported by the user and checked against the manifest's SHA-256",
-      "runtime_requirements": "arm64-v8a or x86_64, API 29+, the manifest's min_memory_bytes (1 GiB), the imported model file",
-      "license": "Apache-2.0 (LICENSE, NOTICE); maintainer confirmation pending",
-      "evidence": "Re-audited 2026-10-23 at af31fd7 (IE PR #3, topic branch): runtime/zie_run.cpp and runtime/CMakeLists.txt (llama.cpp b11500 core libraries only), zie/grammar.py and registry/output.gbnf, scripts/build-android.sh (arm64-v8a and x86_64, refuses networking imports, NEEDED only libc/libm/libdl/liblog), docs/adr/0002-on-device-runner.md; 21 tests (20 passed, 1 skipped). Re-audited 2026-10-23: dev @ cc3d48cf4e34 (merge of IE PR #1) contains zie/, registry/tools.json, models/ (manifest only, no weights), eval/, tests/ and docs/adr/0001-local-runtime-spike.md (git ls-tree); docs/SPIKE_REPORT.md: no Android build. Earlier: dev @ 0191e36365b8 held only agent foundation files (2026-10-21). Re-audited 2026-10-27 at 7a05fe5 (dev merge of PR #4): the Qwen2.5-0.5B-Instruct q4_0 model is published in release model-qwen2_5_0_5b_instruct_q4_0 with size 428730208 bytes, manifest and SHA256SUMS. We compared af31fd7..7a05fe5: added/updated workflow, docs, tests and agent context; runtime/build sources remain unchanged. CI and model-release workflow succeeded. App lock sync 2026-10-27 at 7a05fe50c4e2: Current App lock source pin synced on 2026-10-27; artifact consumption stays disabled until a release at this exact SHA is verified and pinned. Automated App source candidate 2026-10-29 at 08b1213a5fdd: pinned for a full-integration CI review."
+      "disposition": "informational only: not a build component of this App. The App owns its native AI and its tool registry and intent catalog in app/src/main/assets/intelligence/; no repository binary is fetched, packaged or run",
+      "integration_status": "not_applicable",
+      "app_capabilities": [],
+      "integration_mechanism": "none: the App resolves its own intents natively from tools.json and intents.json; this repository is listed for information only",
+      "runtime_requirements": "none; no code, model or runtime from this repository is packaged or executed by the App",
+      "license": "Apache-2.0 (LICENSE, NOTICE); not packaged by the App",
+      "evidence": "Inventory entry retained for information only. This repository is absent from integration/repository-lock.json and is neither fetched nor built by integration/scripts/build-components.sh. The App's AI assets are maintained in the App itself; no build or device evidence is claimed here."
     },
     {
       "name": "Zairenkai-License-Server",

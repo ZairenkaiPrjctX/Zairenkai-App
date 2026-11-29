@@ -79,8 +79,7 @@ def sync_app(repo_root: Path)->bool:
     p=repo_root/'integration/repository-lock.json'; lock=json.loads(p.read_text())
     direct={'zart':('ZairenkaiPrjctX/Zairenkai-ART','zart'),
             'zthermal':('ZairenkaiPrjctX/Zairenkai-ThermalTools','zthermal'),
-            'afid-device-candidates':('ZairenkaiPrjctX/Zairenkai-Database-Source','afid-device-candidates'),
-            'zie-run':('ZairenkaiPrjctX/Zairenkai-Intelligence-Engine','zie-run')}
+            'afid-device-candidates':('ZairenkaiPrjctX/Zairenkai-Database-Source','afid-device-candidates')}
     rows={x['id']:x for x in lock.get('components',[])}; changed=False
     for cid,(repo,component) in direct.items():
         row=rows.get(cid)

@@ -123,18 +123,16 @@ class ScreenshotGallery {
     }
 
     /**
-     * The AI screen over the real agent and the packaged registry, labelled `preview-*`: the model's
-     * answers are zie-run's captured outputs for these questions, the readings and Core's verdict
-     * come from a stand-in device (no device ran this). `ai-model-*` is the model card before import.
+     * The AI screen over the real native resolver and the packaged AI assets, labelled `preview-*`:
+     * answers come from the stand-in device's readings and Core's dry run (no phone ran this).
+     * `preview-ai-unavailable-*` shows the honest state when those App assets cannot load.
      */
     private fun aiPreview(mode: ThemeMode, name: String) {
-        val host = com.zairenkaiprjctx.app.CapturedAiHost({ prompt ->
-            if (prompt.contains("panas")) com.zairenkaiprjctx.app.CapturedAnswers.TEMPERATURE else com.zairenkaiprjctx.app.CapturedAnswers.FAS
-        })
+        val host = com.zairenkaiprjctx.app.CapturedAiHost()
         val vm = AiViewModel(host = host, io = kotlinx.coroutines.Dispatchers.Unconfined)
         aiScreen(vm, mode, AvailabilityState.NOT_VERIFIED)
         vm.send("Kenapa HP saya panas?")
-        vm.send("Switch FAS to the performance profile")
+        vm.send("Ubah profil FAS ke performance")
         compose.waitForIdle()
         compose.onNode(hasScrollAction()).performScrollToNode(hasText(app.getString(R.string.ai_approval_title)))
         shoot(name)
@@ -142,9 +140,9 @@ class ScreenshotGallery {
 
     private fun aiScreen(vm: AiViewModel, mode: ThemeMode, state: AvailabilityState) {
         val record = com.zairenkaiprjctx.integration.registry.CapabilityRecord(
-            AI_CAPABILITY, "Zairenkai Local AI", "", com.zairenkaiprjctx.integration.model.Provider("ZairenkaiPrjctX/Zairenkai-Intelligence-Engine", null, "zie-run"),
+            AI_CAPABILITY, "Zairenkai Local AI", "", com.zairenkaiprjctx.integration.model.Provider("ZairenkaiPrjctX/Zairenkai-App", null, "App-owned intent engine"),
             com.zairenkaiprjctx.integration.model.Privilege.STANDARD,
-            com.zairenkaiprjctx.integration.model.Availability(state, "zie-run 1 (llama.cpp b11500)"),
+            com.zairenkaiprjctx.integration.model.Availability(state, "native resolver with a closed tool registry"),
         )
         compose.setContent {
             ZairenkaiTheme(ThemeSettings(mode, dynamicColor = false)) {
@@ -155,9 +153,9 @@ class ScreenshotGallery {
         }
     }
 
-    private fun aiModel(mode: ThemeMode, name: String) {
-        aiScreen(AiViewModel(host = com.zairenkaiprjctx.app.CapturedAiHost({ "" })), mode, AvailabilityState.MODEL_NOT_IMPORTED)
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText(app.getString(R.string.ai_model_import)))
+    private fun aiUnavailable(mode: ThemeMode, name: String) {
+        aiScreen(AiViewModel(host = null, io = kotlinx.coroutines.Dispatchers.Unconfined), mode, AvailabilityState.INITIALIZATION_FAILED)
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText(app.getString(R.string.ai_engine_unavailable)))
         shoot(name)
     }
 
@@ -327,10 +325,10 @@ class ScreenshotGallery {
     fun aiPreviewDark() = aiPreview(ThemeMode.DARK, "preview-ai-chat-dark")
 
     @Test
-    fun aiModelLight() = aiModel(ThemeMode.LIGHT, "ai-model-light")
+    fun aiUnavailableLight() = aiUnavailable(ThemeMode.LIGHT, "preview-ai-unavailable-light")
 
     @Test
-    fun aiModelDark() = aiModel(ThemeMode.DARK, "ai-model-dark")
+    fun aiUnavailableDark() = aiUnavailable(ThemeMode.DARK, "preview-ai-unavailable-dark")
 
     @Test
     fun hostLight() {

@@ -114,9 +114,8 @@ jobs:
             ~/.gradle/caches
             ~/.gradle/wrapper
           key: zairenkai-app-build-${{ runner.os }}-rust-${{ env.RUST_STABLE }}-ndk-${{ env.NDK_VERSION }}-${{ hashFiles('integration/repository-lock.json', 'integration/system-modules.json', 'integration/module-trust.json', 'integration/scripts/**', 'gradle/**', '*.gradle.kts', 'app/*.gradle.kts', 'integration-core/*.gradle.kts') }}
-      - name: Rust, Android targets, NDK (checksum verified) and Ninja (zie-run)
+      - name: Rust, Android targets and NDK (checksum verified)
         run: |
-          sudo apt-get install -y -q ninja-build
           rustup toolchain install "$RUST_STABLE" --profile minimal -t aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
           rustup default "$RUST_STABLE"
           curl --fail --show-error --location --retry 5 --retry-all-errors --retry-delay 2 --connect-timeout 20 --max-time 1200 -o /tmp/ndk.zip "https://dl.google.com/android/repository/android-ndk-${NDK_VERSION}-linux.zip"

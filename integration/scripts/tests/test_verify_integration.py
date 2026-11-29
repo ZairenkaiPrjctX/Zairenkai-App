@@ -41,6 +41,10 @@ class LockTest(unittest.TestCase):
         r = run("lock")
         self.assertEqual(r.returncode, 0, r.stdout)
 
+    def test_no_external_ai_build_component(self):
+        ids = {c["id"] for c in self.lock["components"]}
+        self.assertNotIn("zie-run", ids)
+
     def test_incorrect_locks_fail(self):
         cases = {
             "short commit": lambda l: l["components"][0].update(commit="19f658d"),

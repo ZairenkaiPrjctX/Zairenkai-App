@@ -10,8 +10,6 @@
 #   integration/out/assets/licenses/zart/         zart's LICENSE and NOTICE (Apache-2.0, with the AOSP attribution)
 #   integration/out/assets/licenses/<component>/THIRD_PARTY_NOTICES.txt  licences of every Rust
 #                                                   crate compiled into each binary (rust_notices.py)
-#   integration/out/jniLibs/{arm64-v8a,x86_64}/libzierun.so  zie-run from Zairenkai-Intelligence-Engine
-#   integration/out/assets/intelligence/          its tool registry, grammar and model manifest
 #   integration/out/assets/afid/device-candidates.json   AFID asset (integration/scripts/afid_asset.py)
 #   integration/out/assets/system-modules/zairenkai.zip  the single root module: Zairenkai-Modules'
 #                                                   assemble.py over the Core and FAS components
@@ -20,9 +18,11 @@
 #   integration/out/components.json               what was built, from which commit, with SHA-256
 #
 # Requires: git (the locked ZairenkaiPrjctX repositories are public), Rust with the
-# aarch64/armv7/x86_64 Android targets, cmake and ninja (zie-run), ANDROID_NDK_HOME (NDK r27d is what the component repos
+# aarch64/armv7/x86_64 Android targets, ANDROID_NDK_HOME (NDK r27d is what the component repos
 # use), python3 >= 3.11. Sources are fetched by commit into integration/out/src; nothing is
 # pushed. The fetched build script is the one reviewed at that commit; a different commit fails.
+# The App's native AI needs no built component: its tool registry and intent catalog live in
+# app/src/main/assets/intelligence/ (tools.json, intents.json).
 set -euo pipefail
 
 cd "$(dirname "$0")/../.."
@@ -104,43 +104,6 @@ done
 mkdir -p "$OUT/assets/licenses/zthermal"
 install -m 0644 "$OUT/src/zthermal/LICENSE" "$OUT/src/zthermal/NOTICE" "$OUT/assets/licenses/zthermal/"
 notices "$OUT/src/zthermal" zthermal zthermal
-
-# --- zie-run (Zairenkai-Intelligence-Engine) -----------------------------------------------
-# The Local AI runner, built by the engine's own script against the llama.cpp commit it pins
-# (LLAMA_CPP_SRC, if set, names a checkout of that commit). The script refuses networking imports.
-# Only arm64-v8a and x86_64 are built. The model file is never packaged: the user imports it.
-ZIE_COMMIT=$(field zie-run commit)
-ZIE="$OUT/src/zie"
-fetch "$ZIE" "$(field zie-run url)" "$ZIE_COMMIT"
-ZIE_DIST="$ZIE/dist/zairenkai-intelligence"
-if python3 "$ROOT/integration/scripts/fetch_runtime_artifact.py" --lock "$LOCK" --component zie-run --key id --out "$ZIE_DIST"; then
-  echo "zie-run: consuming checksum-verified immutable artifact for $ZIE_COMMIT"
-else
-  rc=$?
-  [ "$rc" -eq 3 ] || { echo "zie-run artifact pin exists but verification failed; refusing source fallback" >&2; exit "$rc"; }
-  echo "zie-run: no pinned artifact; building runtime from the exact locked source commit"
-  (cd "$ZIE" && rm -rf dist && scripts/build-android.sh)
-fi
-python3 - "$ZIE_DIST" "$ZIE_COMMIT" <<'PY'
-import hashlib, json, pathlib, sys
-d, commit = pathlib.Path(sys.argv[1]), sys.argv[2]
-c = json.loads((d / "component.json").read_text())
-if c["commit"] != commit:
-    sys.exit(f"zie-run was built from {c['commit']}, expected {commit}")
-for name, digest in c["files"].items():
-    if hashlib.sha256((d / name).read_bytes()).hexdigest() != digest:
-        sys.exit(f"zie-run component: {name} does not match component.json")
-PY
-ZIE_LLAMA=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["llama_cpp"]["tag"])' "$ZIE_DIST/component.json")
-for abi in arm64-v8a x86_64; do
-  mkdir -p "$OUT/jniLibs/$abi"
-  install -m 0755 "$ZIE_DIST/bin/$abi/zie-run" "$OUT/jniLibs/$abi/libzierun.so"
-done
-mkdir -p "$OUT/assets/intelligence" "$OUT/assets/licenses/zie-run" "$OUT/assets/licenses/llama.cpp"
-install -m 0644 "$ZIE_DIST/registry/tools.json" "$ZIE_DIST/registry/output.gbnf" "$OUT/assets/intelligence/"
-install -m 0644 "$ZIE_DIST/models/qwen2.5-0.5b-instruct-q4_0.json" "$OUT/assets/intelligence/model.json"
-install -m 0644 "$ZIE_DIST/LICENSE" "$ZIE_DIST/NOTICE" "$OUT/assets/licenses/zie-run/"
-install -m 0644 "$ZIE_DIST/licenses/llama.cpp/LICENSE" "$OUT/assets/licenses/llama.cpp/LICENSE"
 
 # --- the zairenkai root module (Zairenkai-Modules, with Core, FAS and Tuning) ---------------
 # One module. Zairenkai-Modules at its locked commit names the Core, FAS and Tuning commits it packages
@@ -269,9 +232,9 @@ else
 fi
 
 # --- record what was built ----------------------------------------------------------------
-python3 - "$OUT" "$ZART_COMMIT" "$ZART_VERSION" "$ZT_COMMIT" "$ZT_VERSION" "$AFID_COMMIT" "$PROFILE" "$ZIE_COMMIT" "$ZIE_LLAMA" "$MOD_COMMIT" "$MODULE_ARTIFACT_TAG" "$LOCK" <<'PY'
+python3 - "$OUT" "$ZART_COMMIT" "$ZART_VERSION" "$ZT_COMMIT" "$ZT_VERSION" "$AFID_COMMIT" "$PROFILE" "$MOD_COMMIT" "$MODULE_ARTIFACT_TAG" "$LOCK" <<'PY'
 import hashlib, json, pathlib, sys
-out, zart_commit, zart_version, zt_commit, zt_version, afid_commit, profile, zie_commit, zie_llama, module_commit, module_artifact_tag, lock_path = pathlib.Path(sys.argv[1]), *sys.argv[2:]
+out, zart_commit, zart_version, zt_commit, zt_version, afid_commit, profile, module_commit, module_artifact_tag, lock_path = pathlib.Path(sys.argv[1]), *sys.argv[2:]
 lock = json.loads(pathlib.Path(lock_path).read_text())
 rows = {c["id"]: c for c in lock["components"]}
 def provenance(cid, mode):
@@ -288,13 +251,11 @@ rec = {
     "zart": {"commit": zart_commit, "version": zart_version},
     "zthermal": {"commit": zt_commit, "version": zt_version},
     "afid": {"commit": afid_commit},
-    "intelligence": {"commit": zie_commit, "llama_cpp": zie_llama},
     "zairenkai_module": {"commit": module_commit, "artifact_release_tag": module_artifact_tag or None},
     "artifact_provenance": {
         "zart": provenance("zart", "release" if rows.get("zart", {}).get("release_artifact") else "source"),
         "zthermal": provenance("zthermal", "release" if rows.get("zthermal", {}).get("release_artifact") else "source"),
         "afid-device-candidates": provenance("afid-device-candidates", "release" if rows.get("afid-device-candidates", {}).get("release_artifact") else "source"),
-        "zie-run": provenance("zie-run", "release" if rows.get("zie-run", {}).get("release_artifact") else "source"),
         "zairenkai-module": {"mode": "release" if module_artifact_tag else "source", "release_tag": module_artifact_tag or None,
                               "source_commit": module_commit,
                               "asset_sha256": (rows.get("zairenkai-module", {}).get("release_artifact") or {}).get("asset_sha256") if module_artifact_tag else None},

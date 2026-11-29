@@ -1,119 +1,50 @@
-# Zairenkai Local AI (Zairenkai-Intelligence-Engine)
+# Zairenkai native AI in the App
 
-The AI tab runs a small language model on the phone. It maps a question to typed calls from a
-closed tool registry. The model's text never authorizes anything:
+The AI tab is owned by Zairenkai App. It maps a question to an intent from the App's own catalog
+and then to typed calls in a closed tool registry. There is no GGUF file, no model download or
+import, no grammar file, no native AI runner and no remote AI service.
 
-- read-only tools run;
-- the one system tool (`fas.set_profile`) becomes a Core dry run that the user approves;
-- Core applies the change and verifies it.
+## Pieces and where they live
 
-## Pieces and where they come from
-
-| Piece | Source | In the APK |
+| Piece | Location | Notes |
 |---|---|---|
-| `zie-run`, the runner (`runtime/zie_run.cpp`, llama.cpp `b11500` core libraries only) | Intelligence-Engine `af31fd7`, built by its `scripts/build-android.sh` | `lib/arm64-v8a/libzierun.so`, `lib/x86_64/libzierun.so` |
-| Tool registry (5 tools) | `registry/tools.json` | `assets/intelligence/tools.json` |
-| Grammar the output is sampled under | `registry/output.gbnf` (generated from the registry) | `assets/intelligence/output.gbnf` |
-| Model manifest (Qwen2.5-0.5B-Instruct q4_0: file name, size, SHA-256, source revision, licences, 1 GiB minimum memory) | `models/qwen2.5-0.5b-instruct-q4_0.json` | `assets/intelligence/model.json` |
-| The model file (428,730,208 bytes) | Hugging Face `Qwen/Qwen2.5-0.5B-Instruct-GGUF` at the manifest's revision, republished unchanged by the integrated Release workflow under a tag keyed by the exact Engine matrix commit. Source-only builds without the optional `release` object retain the Engine `model-<model_id>` fallback. | **not packaged**: downloaded on request, or imported |
-| Licences | Engine `LICENSE`/`NOTICE` (Apache-2.0), llama.cpp `LICENSE` (MIT) | `assets/licenses/zie-run/`, `assets/licenses/llama.cpp/` |
+| Tool registry | `app/src/main/assets/intelligence/tools.json` | Tool ids, argument enums and bounds; parsed and validated when the App starts |
+| Intent catalog | `app/src/main/assets/intelligence/intents.json` | Intent ids, goals and clarifications per language, keywords, examples and the registry calls each intent resolves to |
+| Intent resolution | `:integration-core` (`ai/`) | Deterministic, in-process text matching; no inference engine and no generated free-form text |
+| Device access | existing typed clients | Read-only tools go through Core/zthermal; a system change is a Core dry run that the user must approve |
 
-`integration/scripts/build-components.sh` builds and packages these at the commit
-`integration/repository-lock.json` pins (`zie-run`). Two scripts check them:
-
-- The engine's build script refuses a binary that imports a networking function, or that needs
-  any library beyond libc, libm, libdl and liblog.
-- `verify_integration.py` checks both ABIs, the assets and the licences, and refuses a packaged
-  `.gguf` file.
-
-armeabi-v7a gets no runner. There, `intelligence.analysis` reports
-`NATIVE_COMPONENT_UNAVAILABLE`.
-
-## The model file
-
-The model is not in the APK. Packaging it would make the APK about 470 MB, and every app update
-would download it again. The AI tab offers two ways to get it.
-
-**Download (default).** "Download model (429 MB)" fetches
-`https://github.com/ZairenkaiPrjctX/Zairenkai-Intelligence-Engine/releases/download/model-<model_id>/<file>`
-(`ModelManifest.releaseUrl`).
-
-- **The release.** The engine's Model release workflow drafts it from the manifest's pinned
-  Hugging Face revision; the maintainer publishes it (Intelligence-Engine `docs/MODEL_RELEASE.md`).
-- **When it runs.** It starts only when the user taps. On a metered network the app asks first.
-- **Transport.** The same `HttpsTransport` and host allowlist as the updater (HTTPS only; GitHub
-  and its release-asset hosts). No token is sent, and no device data.
-- **Interruptions.** A pause or a dropped connection keeps the bytes, and the next tap resumes with
-  a `Range` request. A server that ignores the range sends the whole file again.
-- **Missing release.** A 404 is shown as "not published yet"; the import still works.
-
-**Import.** The user picks the GGUF file the manifest names with the system file picker.
-
-**Checks (both ways).** `ModelStore` writes the file into app-private storage (`files/models/`).
-It hashes the file while writing and stops as soon as it grows past the expected size. It keeps
-the file only if the size and SHA-256 match the manifest; otherwise it deletes it and says why.
-A marker records the verified digest, so a 400 MB file is not re-hashed on every start. Deleting
-the model removes the file and the marker.
+Neither asset is produced by `integration/scripts/build-components.sh`, and neither
+`verify_integration.py` nor the Gradle component check expects a built AI binary or AI licences.
+Zairenkai-Intelligence-Engine is not a build dependency of this App.
 
 ## A turn
 
-1. **Prompt.** `AiPrompt.build` builds the prompt byte for byte like the engine's
-   `zie.agent.build_prompt` (`AiTest` compares them with the engine's own output). Chat-template
-   tokens are removed from the user's text, which is cut to 500 code points.
-2. **Model.** `ZieRuntime.generate` runs
-   `libzierun.so -m <model> -g <grammar> -f <prompt file> -n 160 -t <≤4>`:
-   - it runs as the app's uid, never through root;
-   - the argv is fixed, and the prompt goes through a private file that is deleted afterwards;
-   - the timeout is 180 s;
-   - zie-run's exit statuses are reported as reasons, never replaced by an answer.
-3. **Second check.** `AiPlanParser` re-checks the output against the registry's output schema:
-   - exact keys and bounded strings;
-   - an integer confidence;
-   - at most 3 calls, each naming a registered tool with valid enum arguments.
-
-   Anything else is shown as "No action taken", with the reason.
-4. **Tools.** `LocalAgent` with `DeviceTools`:
-   - `core.health`, `core.capabilities` and `fas.status` read through root, the way the rest of
-     the app reads them;
-   - `thermal.snapshot` runs zthermal as the app.
-
-   The results are shown as labelled facts.
-5. **Changes.** `fas.set_profile` becomes `CoreOperation.FasSetProfile` and goes through Core's
-   `submit` with `dry_run`:
-   - the approval card shows Core's verdict and rules;
-   - Approve is enabled only when Core allows the change;
-   - `LocalAgent.apply` submits for real and reports Core's outcome (applied or verified).
-
-   With Core down, nothing can be applied. The AI never uses `zfasd ctl` directly.
+1. **Input.** Text is normalised (NFKC, lower case), split into words and bigrams, and the language
+   is chosen from the words present. No text leaves the device.
+2. **Intent.** Keywords and examples in `intents.json` select an intent. If the request is
+   ambiguous or required arguments cannot be inferred, the App shows the catalog's clarification
+   in the same language; it does not guess.
+3. **Validation.** Every call in the intent is checked against `tools.json`: the tool must exist
+   and every supplied or inferred value must be in that tool's enum. Anything unknown is refused
+   with a reason and no action is taken.
+4. **Read-only tools.** `core.health`, `core.capabilities` and `fas.status` read through Core;
+   `thermal.snapshot` uses the packaged zthermal as the app's uid. Results appear as labelled
+   device facts. If a needed device component is unavailable, the App says why.
+5. **Changes.** `fas.set_profile` becomes a Core operation with `dry_run`. The approval card shows
+   Core's verdict and rules; Approve is enabled only when Core allows the change. Core applies and
+   verifies it. The AI never calls `zfasd ctl` directly, and with Core down nothing is applied.
 
 ## Availability (`intelligence.analysis`)
 
 | State | When |
 |---|---|
-| `INITIALIZATION_FAILED` | The packaged registry or manifest does not load |
-| `NATIVE_COMPONENT_UNAVAILABLE` | No `libzierun.so` for this ABI, or `zie-run --version` fails |
-| `UNSUPPORTED_DEVICE` | Total memory is below the manifest's `min_memory_bytes` |
-| `COMPONENT_NOT_INSTALLED` | The runner answers, but no verified model file is present |
-| `NOT_VERIFIED` (usable) | The runner answers and the model matches its SHA-256; the assistant has not been validated on hardware |
+| `INITIALIZATION_FAILED` | `tools.json` or `intents.json` is missing, unparseable or fails validation |
+| `NATIVE_COMPONENT_UNAVAILABLE` | A device component needed for a tool is not packaged for this ABI |
+| `UNSUPPORTED_DEVICE` | The device does not meet a capability's stated requirement |
+| `NOT_VERIFIED` (usable) | The assets loaded and the native resolver is available; no on-device validation is claimed |
 
-## Evidence
+## Verification
 
-- **JVM (Linux x86_64 host).** `AiTest` covers the registry, prompt parity, the parser on the
-  real model's captured answers (`contracts/intelligence/`), runtime argv and exit codes, model
-  import, the agent and the subsystem states.
-- **Real runner through the agent.** `AiTest.theRealRunnerAnswersThroughTheAgent` ran the
-  Kotlin agent with the host-built zie-run and the real model (`ZIE_RUN`, `ZIE_MODEL`). It
-  answered "Switch FAS to the performance profile" with a `fas.set_profile` request in 8 s.
-- **UI (Robolectric).** `AiUiTest`: a question becomes a dry run, Approve applies it through
-  Core, read-only facts are shown, and a wrong model file is refused. The download starts only on
-  request, waits for a yes on mobile data, and reports a release that is not published.
-- **Download (JVM).** `AiTest`: resume after an interruption, restart when the server ignores
-  the range, cancel, 404, and a tampered or oversized file deleted.
-- **Screenshot gallery.** `preview-ai-chat-*` and `ai-model-*`.
-- **APK.** Both `libzierun.so` binaries import no networking function and need only libc, libm
-  and libdl (`llvm-nm`, `llvm-readelf`).
-
-**Unverified**: nothing has run on an Android device. Inference speed, memory use and whether an
-app-uid child process can run zie-run under SELinux are open questions. The 0.5B model is weak:
-the engine's evaluation routed 9 of 16 prompts correctly. In the captured answers, it asked for
-no tool on "Is Zairenkai Core healthy?". The app shows that as it is.
+JVM and Robolectric tests cover catalog parsing, text matching, refusal paths, tool calls and the
+approval flow on a host. No physical-device inference, performance or safety result is claimed;
+on-device behaviour remains unverified.

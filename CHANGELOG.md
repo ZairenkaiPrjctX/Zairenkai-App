@@ -18,18 +18,17 @@ pre-release); see `docs/build/releases.md`.
   background animation, app font, UI scale and an experimental glass bar.
 - A redesigned System Module screen: the installation journey from root to active, the module's
   programs and their digests, and how the package is verified.
-- Zairenkai AI runs on the phone: zie-run (Zairenkai-Intelligence-Engine, llama.cpp) answers
-  questions by asking read-only tools (Core health and capabilities, FAS status, thermal
-  snapshot). A FAS profile change goes to Core as a dry run, and only your approval applies it.
-  Get the model once (Qwen2.5-0.5B-Instruct, 429 MB): tap "Download model" (from Zairenkai's own
-  GitHub release, resumable, asks first on mobile data) or import the file. It is kept only if its
-  SHA-256 matches. Your questions and device data never leave the phone.
+- Zairenkai AI runs natively in the App: the `tools.json` registry and `intents.json` catalog in
+  the APK resolve questions to read-only tool calls (Core health and capabilities, FAS status,
+  thermal snapshot). A FAS profile change goes to Core as a dry run, and only your approval applies
+  it. There is no GGUF file, model download, grammar file or external AI runtime. Your questions
+  and device data never leave the phone.
 - Module updates: the app also checks Zairenkai-Modules' releases and tells you when a newer
   module than the installed one is published.
 
 ### Changed
 - The whole interface follows Material 3 Expressive, with wavy progress indicators, segmented
-  groups and a fifth destination for the (not yet available) on-device AI.
+  groups and a fifth destination for the App's native AI.
 - Long text wraps, shrinks or collapses behind "Show more" instead of overflowing.
 
 ### Fixed
@@ -40,8 +39,8 @@ pre-release); see `docs/build/releases.md`.
 - Release builds: no cleartext traffic, system CAs only, APK signature schemes v2/v3 only, not
   debuggable.
 - The app now requests the INTERNET permission, used only to read the release list and download
-  a release from GitHub when you check for updates (or the daily check you can turn off), and for
-  the AI model download you start. It sends no data about the device.
+  a release from GitHub when you check for updates (or the daily check you can turn off). It sends
+  no data about the device.
 
 ## [0.1.0] - 2026-10-19
 

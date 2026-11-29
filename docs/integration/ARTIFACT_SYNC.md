@@ -11,8 +11,9 @@ The manifest locks the module tag and version, `module.prop` version code, sourc
 Core/FAS/Tuning commits, ZIP size, and ZIP SHA-256. The App sync workflow turns that published
 release into a proposed change to `integration/repository-lock.json` and the organization inventory.
 It also moves the App's Core/FAS protocol source pins to the matching SHAs from the same module
-release. It refreshes ART, ThermalTools, Database-Source and Intelligence-Engine direct source pins
-separately. Core/FAS/Tuning are never independently advanced by the App workflow.
+release. It refreshes the ART, ThermalTools and Database-Source direct source pins separately.
+Core/FAS/Tuning are never independently advanced by the App workflow. The App's AI assets are not
+source pins.
 
 Before packaging, `fetch_module_artifact.py` revalidates the manifest pin, release/source identity,
 all component commits against the checked-out Module source lock, ZIP size and SHA-256, internal
@@ -52,8 +53,7 @@ vendor sysfs node writable. `PermissionRestricted` must remain visible and must 
 `chmod`, permissive SELinux, a generic root write, or guessed sensor values. A device-specific
 write profile requires validation on that exact device before enabling it.
 
-AI's common read-only questions are routed to real device tools even before the optional model is
-imported. The reply is summarized from actual typed facts rather than repeating the small model's
-proposed goal. Open-ended intent planning still needs the user-imported model; model quality,
-performance, memory use and behavior must be checked on physical devices before declaring the AI
-fully validated.
+The App's native AI resolves questions to intents from its own `tools.json` and `intents.json`
+assets and routes read-only questions to real device tools. Replies come from typed device facts
+and validated catalog calls, not from a language model. Performance, memory use and behaviour on
+physical devices have not been validated.

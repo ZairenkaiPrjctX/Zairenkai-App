@@ -11,7 +11,7 @@ spec=importlib.util.spec_from_file_location('runtime_artifact_sync',SCRIPT)
 sync=importlib.util.module_from_spec(spec); spec.loader.exec_module(sync)
 class RuntimeArtifactSyncTests(unittest.TestCase):
  def rows(self):
-  repos={'zart':'ZairenkaiPrjctX/Zairenkai-ART','zthermal':'ZairenkaiPrjctX/Zairenkai-ThermalTools','afid-device-candidates':'ZairenkaiPrjctX/Zairenkai-Database-Source','zie-run':'ZairenkaiPrjctX/Zairenkai-Intelligence-Engine'}
+  repos={'zart':'ZairenkaiPrjctX/Zairenkai-ART','zthermal':'ZairenkaiPrjctX/Zairenkai-ThermalTools','afid-device-candidates':'ZairenkaiPrjctX/Zairenkai-Database-Source'}
   return [{'id':k,'repository':v,'commit':'a'*40} for k,v in repos.items()]
  def test_published_release_pins_all_direct_artifacts(self):
   with tempfile.TemporaryDirectory() as td:

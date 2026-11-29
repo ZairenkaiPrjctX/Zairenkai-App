@@ -1,0 +1,318 @@
+{
+  "schema": 1,
+  "owner": "Zairenkai-App",
+  "note": "Synthetic training examples for the App-owned native resolver. Every call is checked against tools.json; no generated text or free-form argument is accepted.",
+  "intents": [
+    {
+      "id": "core_health",
+      "goal": {"id": "Memeriksa kesehatan integrasi Zairenkai", "en": "Checking Zairenkai integration health"},
+      "calls": [{"tool": "core.health", "arguments": {}}, {"tool": "core.capabilities", "arguments": {}}],
+      "examples": [
+        "Cek kesehatan integrasi Zairenkai",
+        "Apakah Core Zairenkai siap?",
+        "Status Zairenkai Core sekarang",
+        "Check Zairenkai Core health",
+        "Is Zairenkai integration healthy?",
+        "Show Core status and capabilities"
+      ],
+      "keywords": ["core", "zcored", "kesehatan", "health", "integrasi", "integration", "siap", "ready", "status", "capabilities", "kemampuan"],
+      "clarification": {"id": "Status ini berasal dari jawaban Core yang sebenarnya; kemampuan yang dibatasi akan tetap ditandai.", "en": "This status comes from Core's actual answer; restricted capabilities stay marked as such."}
+    },
+    {
+      "id": "core_modules",
+      "goal": {"id": "Memeriksa modul Core yang terpasang", "en": "Checking installed Core modules"},
+      "calls": [{"tool": "core.modules", "arguments": {}}],
+      "examples": [
+        "Modul Core apa saja yang terpasang?",
+        "Periksa modul zcored",
+        "Which Core modules are installed?",
+        "Show Core module health"
+      ],
+      "keywords": ["modul", "module", "modules", "terpasang", "installed", "zcored", "core", "health"],
+      "clarification": {"id": "Daftar modul berasal dari Core; modul yang tidak aktif tidak dianggap berjalan.", "en": "The module list comes from Core; an inactive module is not reported as running."}
+    },
+    {
+      "id": "core_audit",
+      "goal": {"id": "Melihat keputusan audit Core terbaru", "en": "Viewing recent Core audit decisions"},
+      "calls": [{"tool": "core.audit", "arguments": {"limit": "25"}}],
+      "examples": [
+        "Tampilkan audit Core terbaru",
+        "Lihat riwayat keputusan Core",
+        "Show the recent Core audit",
+        "List Core policy decisions"
+      ],
+      "keywords": ["audit", "riwayat", "history", "keputusan", "decisions", "core", "policy"],
+      "clarification": {"id": "Audit hanya dibaca; tidak ada kebijakan yang diubah.", "en": "The audit is read-only; no policy was changed."}
+    },
+    {
+      "id": "thermal_snapshot",
+      "goal": {"id": "Membaca sensor termal yang tersedia", "en": "Reading available thermal sensors"},
+      "calls": [{"tool": "thermal.snapshot", "arguments": {}}],
+      "examples": [
+        "Kenapa HP saya panas?",
+        "Cek suhu perangkat sekarang",
+        "Berapa suhu baterai?",
+        "Tolong periksa suhu perangkat saya",
+        "Why is my phone hot?",
+        "Check my device temperature",
+        "Read the thermal sensors"
+      ],
+      "keywords": ["panas", "suhu", "termal", "baterai", "temperatur", "sensor", "hot", "temperature", "thermal", "battery"],
+      "clarification": {"id": "Data ini menunjukkan sensor yang terbaca, bukan bukti tunggal penyebab perangkat panas.", "en": "These readings show the available sensors; they do not by themselves prove the cause of heat."}
+    },
+    {
+      "id": "fas_status",
+      "goal": {"id": "Memeriksa status dan profil FAS aktif", "en": "Checking the active FAS profile"},
+      "calls": [{"tool": "fas.status", "arguments": {}}],
+      "examples": [
+        "Profil FAS aktif apa?",
+        "Cek status FAS sekarang",
+        "Apakah FAS aktif?",
+        "Which FAS profile is active?",
+        "Check FAS status",
+        "Is frame scheduling enabled?"
+      ],
+      "keywords": ["fas", "profil", "profile", "aktif", "active", "status", "frame", "scheduling", "enabled"],
+      "clarification": {"id": "Profil dan FPS hanya ditampilkan jika zfasd benar-benar melaporkannya.", "en": "The profile and FPS are shown only when zfasd actually reports them."}
+    },
+    {
+      "id": "tuning_telemetry",
+      "goal": {"id": "Membaca telemetri CPU, GPU, memori, dan penyimpanan", "en": "Reading CPU, GPU, memory and storage telemetry"},
+      "calls": [{"tool": "tuning.telemetry", "arguments": {}}],
+      "examples": [
+        "Cek CPU GPU dan RAM sekarang",
+        "Periksa telemetri tuning",
+        "Berapa penggunaan memori dan penyimpanan?",
+        "Please check CPU GPU and memory telemetry",
+        "Show tuning telemetry",
+        "What is the GPU governor and I/O scheduler?"
+      ],
+      "keywords": ["tuning", "cpu", "gpu", "ram", "memori", "memory", "penyimpanan", "storage", "governor", "scheduler", "telemetry", "frekuensi", "frequency"],
+      "clarification": {"id": "Hanya nilai yang berhasil dibaca yang ditampilkan. Pembacaan yang dibatasi izin tetap ditandai tidak tersedia; tidak ada pengaturan yang diubah.", "en": "Only successful readings are shown. Permission-restricted values remain unavailable; no settings were changed."}
+    },
+    {
+      "id": "art_inspect",
+      "goal": {"id": "Memeriksa kondisi ART dan ISA", "en": "Inspecting ART and ISA state"},
+      "calls": [{"tool": "art.inspect", "arguments": {}}],
+      "examples": [
+        "Periksa ART di perangkat ini",
+        "Cek varian ISA dan modul ART",
+        "Inspect ART on this device",
+        "Show ART module and ISA variants"
+      ],
+      "keywords": ["art", "isa", "dex", "variant", "modul", "module", "selinux", "zart"],
+      "clarification": {"id": "Nilai yang tidak dapat dibaca ditampilkan sebagai tidak tersedia, bukan perkiraan.", "en": "Unreadable values are shown as unavailable, never guessed."}
+    },
+    {
+      "id": "art_dexopt",
+      "goal": {"id": "Memeriksa status dexopt aplikasi Zairenkai", "en": "Checking Zairenkai app dexopt status"},
+      "calls": [{"tool": "art.dexopt_app", "arguments": {}}],
+      "examples": [
+        "Cek status dexopt aplikasi Zairenkai",
+        "Apakah DEX aplikasi sudah teroptimasi?",
+        "Check Zairenkai app dexopt status",
+        "Show dexopt observations for this app"
+      ],
+      "keywords": ["dexopt", "dex", "aplikasi", "app", "optimasi", "optimized", "art", "zart"],
+      "clarification": {"id": "Status dexopt dibaca untuk paket aplikasi ini saja.", "en": "Dexopt status is read for this app package only."}
+    },
+    {
+      "id": "devicedb_candidates",
+      "goal": {"id": "Melihat kandidat perangkat AFID", "en": "Viewing AFID device candidates"},
+      "calls": [{"tool": "devicedb.candidates", "arguments": {}}],
+      "examples": [
+        "Perangkat apa saja yang dikenal AFID?",
+        "Cek kandidat perangkat",
+        "Which devices are AFID candidates?",
+        "Show device candidates"
+      ],
+      "keywords": ["afid", "perangkat", "device", "candidates", "kandidat", "database", "supported"],
+      "clarification": {"id": "Kandidat AFID bukan bukti dukungan perangkat; hanya entri terverifikasi yang demikian.", "en": "An AFID candidate is not proof of device support; only verified entries say so."}
+    },
+    {
+      "id": "system_modules",
+      "goal": {"id": "Melihat katalog dan status modul sistem", "en": "Viewing the system module catalog and state"},
+      "calls": [{"tool": "system.modules", "arguments": {}}],
+      "examples": [
+        "Modul sistem apa yang dibundel?",
+        "Cek status modul sistem",
+        "Which system modules are bundled?",
+        "Show module install states"
+      ],
+      "keywords": ["modul", "module", "modules", "sistem", "system", "bundled", "install", "status"],
+      "clarification": {"id": "Status modul berasal dari App; pemasangan tetap memerlukan alur dan konfirmasi yang ada.", "en": "Module state comes from the App; installation still uses the existing flow and confirmation."}
+    },
+    {
+      "id": "updates_status",
+      "goal": {"id": "Memeriksa status pembaruan", "en": "Checking update status"},
+      "calls": [{"tool": "updates.status", "arguments": {}}],
+      "examples": [
+        "Apakah ada pembaruan?",
+        "Cek status pembaruan aplikasi",
+        "Is there an app update?",
+        "Show update status"
+      ],
+      "keywords": ["update", "updates", "pembaruan", "versi", "version", "release", "download"],
+      "clarification": {"id": "Pembaruan hanya dicek, tidak diunduh atau dipasang oleh percakapan ini.", "en": "Updates are only inspected; this conversation does not download or install them."}
+    },
+    {
+      "id": "platform_info",
+      "goal": {"id": "Melihat informasi platform perangkat", "en": "Viewing device platform information"},
+      "calls": [{"tool": "platform.info", "arguments": {}}],
+      "examples": [
+        "Perangkat apa ini?",
+        "Cek SoC dan SDK perangkat",
+        "What device and SoC is this?",
+        "Show platform information"
+      ],
+      "keywords": ["perangkat", "device", "platform", "soc", "sdk", "abi", "model", "hp", "phone"],
+      "clarification": {"id": "Informasi platform berasal dari data yang diberikan Android kepada App.", "en": "Platform information comes from what Android reports to the App."}
+    },
+    {
+      "id": "ecosystem_capabilities",
+      "goal": {"id": "Melihat seluruh kemampuan Zairenkai di perangkat", "en": "Viewing every Zairenkai capability on the device"},
+      "calls": [{"tool": "ecosystem.capabilities", "arguments": {}}],
+      "examples": [
+        "Kemampuan Zairenkai apa yang tersedia?",
+        "Apa saja kemampuan Zairenkai di perangkat ini?",
+        "Daftar semua kemampuan ekosistem",
+        "What Zairenkai capabilities are available?",
+        "List every ecosystem capability"
+      ],
+      "keywords": ["kemampuan", "capabilities", "ecosystem", "ekosistem", "daftar", "list", "registry", "semua", "every"],
+      "clarification": {"id": "Daftar ini adalah hasil probe registry; status tidak terverifikasi tetap ditampilkan apa adanya.", "en": "This is the registry probe result; unverified states are shown as they are."}
+    },
+    {
+      "id": "ecosystem_inventory",
+      "goal": {"id": "Melihat inventori dan revisi repositori Zairenkai", "en": "Viewing the Zairenkai repository inventory and revisions"},
+      "calls": [{"tool": "ecosystem.inventory", "arguments": {}}],
+      "examples": [
+        "Repositori Zairenkai apa saja?",
+        "Cek revisi komponen yang dibundel",
+        "Which Zairenkai repositories are included?",
+        "Show packaged component revisions"
+      ],
+      "keywords": ["repositori", "repository", "repositories", "inventori", "inventory", "revisi", "revision", "komponen", "components"],
+      "clarification": {"id": "Inventori menjelaskan disposisi repositori; keintegrasian tidak berarti terverifikasi di perangkat.", "en": "The inventory describes repository disposition; integration does not imply device verification."}
+    },
+    {
+      "id": "settings_overview",
+      "goal": {"id": "Melihat preferensi tampilan dan bahasa aplikasi", "en": "Viewing app language and display preferences"},
+      "calls": [{"tool": "settings.overview", "arguments": {}}],
+      "examples": [
+        "Pengaturan apa yang saya pilih?",
+        "Cek bahasa dan tema aplikasi",
+        "What app settings are active?",
+        "Show my language and theme settings"
+      ],
+      "keywords": ["pengaturan", "settings", "bahasa", "language", "tema", "theme", "tampilan", "display", "preferensi"],
+      "clarification": {"id": "Hanya preferensi tampilan yang ditampilkan; tidak ada data pribadi.", "en": "Only display preferences are shown; no private data is included."}
+    },
+    {
+      "id": "fas_set_profile",
+      "goal": {"id": "Menyiapkan perubahan profil FAS", "en": "Preparing a FAS profile change"},
+      "calls": [{"tool": "fas.set_profile", "arguments": {}}],
+      "examples": [
+        "Ubah profil FAS ke performance",
+        "Ganti profil FAS ke power saver",
+        "Set FAS profile to balanced",
+        "Switch FAS profile to fast response",
+        "Use the adaptive FAS profile"
+      ],
+      "keywords": ["fas", "profil", "profile", "ubah", "ganti", "set", "switch", "performance", "balanced", "adaptive"],
+      "clarification": {"id": "Ini hanya pratinjau. Core memeriksa kebijakan dan perubahan baru dijalankan setelah Anda menyetujuinya.", "en": "This is only a preview. Core checks policy and the change runs only after you approve it."},
+      "value_hints": {
+        "profile": {
+          "power_saver": ["power_saver", "power saver", "hemat daya", "hemat", "power save"],
+          "balanced": ["balanced", "seimbang", "default"],
+          "performance": ["performance", "performa", "kinerja"],
+          "fast_response": ["fast_response", "fast response", "respons cepat", "cepat"],
+          "adaptive": ["adaptive", "adaptif", "otomatis"]
+        }
+      }
+    },
+    {
+      "id": "fas_set_enabled",
+      "goal": {"id": "Menyiapkan perubahan status FAS", "en": "Preparing a FAS enable/disable change"},
+      "calls": [{"tool": "fas.set_enabled", "arguments": {}}],
+      "examples": [
+        "Aktifkan FAS",
+        "Matikan FAS",
+        "Enable FAS",
+        "Disable frame scheduling"
+      ],
+      "keywords": ["fas", "aktifkan", "matikan", "enable", "disable", "nonaktifkan", "frame", "scheduling"],
+      "clarification": {"id": "Core yang memutuskan apakah perubahan diizinkan; Anda harus menyetujuinya sebelum dijalankan.", "en": "Core decides whether the change is allowed; you must approve it before it runs."},
+      "value_hints": {
+        "enabled": {
+          "true": ["true", "aktif", "aktifkan", "on", "enable", "enabled", "iya", "yes", "hidup", "1"],
+          "false": ["false", "mati", "matikan", "nonaktifkan", "off", "disable", "disabled", "tidak", "no", "0"]
+        }
+      }
+    },
+    {
+      "id": "core_set_low_power_mode",
+      "goal": {"id": "Menyiapkan perubahan mode hemat daya", "en": "Preparing a low-power mode change"},
+      "calls": [{"tool": "core.set_low_power_mode", "arguments": {}}],
+      "examples": [
+        "Aktifkan mode hemat daya",
+        "Matikan low power mode",
+        "Enable low power mode",
+        "Disable low power mode"
+      ],
+      "keywords": ["hemat", "daya", "low power", "power", "baterai", "aktifkan", "matikan", "enable", "disable", "mode"],
+      "clarification": {"id": "Mode hemat daya hanya diusulkan; Core memeriksa dan Anda menyetujui sebelum perubahan diterapkan.", "en": "Low-power mode is only proposed; Core checks and you approve before it is applied."},
+      "value_hints": {
+        "enabled": {
+          "true": ["true", "aktif", "aktifkan", "on", "enable", "enabled", "iya", "yes", "hidup", "1"],
+          "false": ["false", "mati", "matikan", "nonaktifkan", "off", "disable", "disabled", "tidak", "no", "0"]
+        }
+      }
+    },
+    {
+      "id": "tuning_set_io_scheduler",
+      "goal": {"id": "Menyiapkan perubahan I/O scheduler", "en": "Preparing an I/O scheduler change"},
+      "calls": [{"tool": "tuning.set_io_scheduler", "arguments": {}}],
+      "examples": [
+        "Set I/O scheduler ke bfq",
+        "Ganti scheduler penyimpanan ke mq-deadline",
+        "Set the I/O scheduler to kyber",
+        "Use noop I/O scheduler"
+      ],
+      "keywords": ["tuning", "io", "scheduler", "penyimpanan", "storage", "bfq", "kyber", "deadline", "noop", "set", "ganti"],
+      "clarification": {"id": "Scheduler hanya diusulkan kepada Core; nilai yang tidak didukung tidak akan dijalankan.", "en": "The scheduler is only proposed to Core; an unsupported value will not run."},
+      "value_hints": {
+        "scheduler": {
+          "mq-deadline": ["mq-deadline", "mq deadline", "deadline"],
+          "kyber": ["kyber"],
+          "bfq": ["bfq"],
+          "none": ["none", "tiada"],
+          "cfq": ["cfq"],
+          "deadline": ["deadline"],
+          "noop": ["noop"]
+        }
+      }
+    },
+    {
+      "id": "tuning_set_gpu_governor",
+      "goal": {"id": "Menyiapkan perubahan GPU governor", "en": "Preparing a GPU governor change"},
+      "calls": [{"tool": "tuning.set_gpu_governor", "arguments": {}}],
+      "examples": [
+        "Set GPU governor ke performance",
+        "Ganti governor GPU ke simple ondemand",
+        "Set the GPU governor to powersave",
+        "Use msm-adreno-tz GPU governor"
+      ],
+      "keywords": ["tuning", "gpu", "governor", "set", "ganti", "performance", "powersave", "ondemand", "adreno"],
+      "clarification": {"id": "GPU governor hanya diusulkan kepada Core; perubahan menunggu kebijakan Core dan persetujuan Anda.", "en": "The GPU governor is only proposed to Core; the change waits for Core policy and your approval."},
+      "value_hints": {
+        "governor": {
+          "msm-adreno-tz": ["msm-adreno-tz", "msm adreno tz", "adreno"],
+          "simple_ondemand": ["simple_ondemand", "simple ondemand", "ondemand"],
+          "performance": ["performance", "performa"],
+          "powersave": ["powersave", "power save", "hemat daya"]
+        }
+      }
+    }
+  ]
+}

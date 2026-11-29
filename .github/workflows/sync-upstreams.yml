@@ -60,8 +60,10 @@ jobs:
           git add integration/repository-lock.json integration/organization-repositories.json
           git commit -m 'build: sync published module and source artifacts'
           git push --force origin "HEAD:refs/heads/$BRANCH"
-          if gh pr view "$BRANCH" --repo "$GH_REPO" >/dev/null 2>&1; then
-            gh pr edit "$BRANCH" --repo "$GH_REPO" --title 'build: sync published Zairenkai artifacts' \
+          # Only an open PR may be edited; a merged/closed PR needs a fresh review PR.
+          open_pr=$(gh pr list --repo "$GH_REPO" --head "$BRANCH" --state open --json number --jq '.[0].number' 2>/dev/null || true)
+          if [ -n "$open_pr" ] && [ "$open_pr" != null ]; then
+            gh pr edit "$open_pr" --repo "$GH_REPO" --title 'build: sync published Zairenkai artifacts' \
               --body 'Automated candidate: refreshes immutable source revisions and pins each published Modules/native/data artifact only after verifying source commit, manifest, archive size and SHA-256. This PR never updates dev directly. Full-integration CI must pass before merge.'
           else
             gh pr create --repo "$GH_REPO" --base dev --head "$BRANCH" \

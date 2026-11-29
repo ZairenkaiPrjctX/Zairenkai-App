@@ -28,7 +28,7 @@ pre-release dependency, pinned in `gradle/libs.versions.toml` with the reason. R
 | Single choice | `ToggleButton` with `ButtonGroupDefaults.connected*ButtonShapes()` | `ConnectedChoice`: theme mode, language. The chosen option morphs to a pill and carries a check mark |
 | Lists | segmented groups: rows on one tonal surface, 2 dp apart, large outer and small inner corners | `SegmentedGroup`, `GroupRow` (every screen) |
 | Status shapes | `MaterialShapes` + `toShape()` (cookie for ready, gem for unverified, burst for failure, pentagon for attention, circle for not applicable) | `StatusGlyph` |
-| AI mark | `MaterialShapes` `Morph` (Cookie9Sided ↔ SoftBurst) | `AiOrb`; still while no model is available |
+| AI mark | `MaterialShapes` `Morph` (Cookie9Sided ↔ SoftBurst) | `AiOrb`; still while the native intent catalog is unavailable |
 | Navigation | `ShortNavigationBar` (compact), `WideNavigationRail` (≥ 600 dp), `MediumFlexibleTopAppBar` with a subtitle and exit-until-collapsed scrolling | `MainActivity` |
 
 **Segmented buttons and connected button groups under Robolectric.** A real touch on the first
@@ -57,19 +57,19 @@ here blamed the segmented button row itself; that was the same test limitation.
 
 ## Zairenkai AI screen
 
-Runs Zairenkai-Intelligence-Engine's `zie-run` on the device (`docs/integration/local-ai.md`).
-The registry record `intelligence.analysis` says whether it can: no runner for the ABI, too
-little memory, no imported model, or ready (`NOT_VERIFIED`).
+Runs Zairenkai's native intent resolver in the App, from its own `tools.json` and `intents.json`
+assets (`docs/integration/local-ai.md`). There is no model file, download, import or external
+runtime. The registry record `intelligence.analysis` says whether the assets loaded and a needed
+device component is present, or why not (`NOT_VERIFIED` means usable, not device-validated).
 
-- The composer and the suggested prompts ask the model only when that record is usable;
+- The composer and the suggested prompts resolve intents only when that record is usable;
   otherwise the prompts open the screen that answers them (Thermal, Performance, Home, System).
-- The model card shows the manifest (file, size, SHA-256, licence, source), imports the file
-  through the system picker with a progress meter, and says why a wrong file was refused.
-- Every turn comes from the model's checked answer, a tool's output or Core: `ChatBubble`
-  (the model's goal and note), `ToolCallCard` (a read-only tool with its labelled facts),
+- The AI card shows the loaded tool and intent catalogs and says why an asset failed validation.
+- Every turn comes from a validated intent, a tool's output or Core: `ChatBubble`
+  (the intent's goal and note), `ToolCallCard` (a read-only tool with its labelled facts),
   `ApprovalCard` (Core's dry-run decision first; Approve is enabled only when Core allows it;
-  Core applies and verifies), `RefusalCard` (output that failed the checks: no action). The orb
-  moves only while the model is answering.
+  Core applies and verifies), `RefusalCard` (a call that failed validation: no action). The orb
+  moves only while the App is resolving the request.
 
 ## Settings › Appearance
 

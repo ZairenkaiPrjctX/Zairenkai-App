@@ -115,13 +115,13 @@ val verifyIntegrationComponents = tasks.register("verifyIntegrationComponents") 
             "assets/licenses/zart/LICENSE", "assets/licenses/zart/NOTICE",
             // The single root module (Zairenkai-Modules): zcored and zfasd.
             "assets/system-modules.json", "assets/system-modules/zairenkai.zip",
-            // Local AI (Zairenkai-Intelligence-Engine): zie-run for two ABIs, its registry, grammar and model manifest.
-            "jniLibs/arm64-v8a/libzierun.so", "jniLibs/x86_64/libzierun.so",
-            "assets/intelligence/tools.json", "assets/intelligence/output.gbnf", "assets/intelligence/model.json",
-            "assets/licenses/zie-run/LICENSE", "assets/licenses/llama.cpp/LICENSE",
         )
     val allow = allowMissingComponents
+    // These two are source-controlled App assets, not built components: an APK must never omit them.
+    val appAiAssets = listOf("intelligence/tools.json", "intelligence/intents.json")
     doLast {
+        val missingAi = appAiAssets.filterNot { rootProject.file("app/src/main/assets/$it").isFile }
+        if (missingAi.isNotEmpty()) throw GradleException("App-owned AI assets missing: $missingAi")
         val missing = required.filterNot { componentsDir.resolve(it).isFile }
         if (missing.isNotEmpty()) {
             val msg = "Integration components missing: $missing. Run integration/scripts/build-components.sh, " +

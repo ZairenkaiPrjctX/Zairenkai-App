@@ -127,27 +127,25 @@ class RedesignTest {
     }
 
     @Test
-    fun aiScreenIsHonestAboutTheMissingRunnerAndItsPromptsOpenTheAnsweringScreen() {
+    fun aiScreenUsesTheNativeEngineAndItsPromptsAskItDirectly() {
         val c = container
         compose.setContent { ZairenkaiRoot(c, activity = null) }
         compose.waitUntil(10_000) { c.registry.snapshot.value.records.isNotEmpty() }
         compose.onNodeWithTag("nav-ai").performClick()
         compose.waitForIdle()
-        // Robolectric extracts no native libraries, so zie-run is absent here: the probe says so.
-        assertEquals(AvailabilityState.NATIVE_COMPONENT_UNAVAILABLE, c.registry.snapshot.value.availability(AI_CAPABILITY).state)
-        compose.onNodeWithText("Native component unavailable").assertExists() // above the fold on this 470 dp screen
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Until the on-device model is available", substring = true))
-        compose.onNodeWithText("Until the on-device model is available, each question opens the screen that answers it.").assertExists()
-        compose.onNodeWithContentDescription("Send").assertIsNotEnabled()
+        // The App-owned assets load in JVM tests; this is a native resolver, not a device claim.
+        assertEquals(AvailabilityState.NOT_VERIFIED, c.registry.snapshot.value.availability(AI_CAPABILITY).state)
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Questions are answered here from live Zairenkai data", substring = true))
+        compose.onNodeWithText("Questions are answered here from live Zairenkai data, with no model download.").assertExists()
+        compose.onNodeWithContentDescription("Send").assertIsEnabled()
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("Why is my phone hot?"))
         // Invoke the card's semantic click directly: Compose 1.11/Robolectric touch hit-testing
         // can miss the clickable parent after scrolling a nested LazyColumn.
         compose.onNodeWithText("Why is my phone hot?").performSemanticsAction(SemanticsActions.OnClick)
-        compose.waitUntil(10_000) {
-            compose.onAllNodesWithText("PowerManager thermal status listener", substring = true)
-                .fetchSemanticsNodes().isNotEmpty()
-        }
-        compose.onNodeWithText("PowerManager thermal status listener", substring = true).assertIsDisplayed()
+        compose.waitForIdle()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("thermal.snapshot"))
+        compose.onNodeWithText("thermal.snapshot").assertExists()
+        assertTrue(c.localAi.engine!!.tools >= 20)
     }
 }
 

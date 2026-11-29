@@ -1,36 +1,11 @@
 # Verification report
 
-## Model download from the Intelligence-Engine release (2026-10-24)
+## Host verification scope
 
-**Verdict: verified on an x86-64 Linux host (JVM and Robolectric).** No model release is
-published yet, so no real download ran, and nothing ran on a device.
-
-| Check | Command / evidence | Result |
-|---|---|---|
-| JVM tests | `./gradlew :integration-core:test` | 127 run, 126 passed, 1 skipped (real runner without `ZIE_RUN`/`ZIE_MODEL`); new: release URL, resume after an interruption, restart when ranges are ignored, cancel, 404, tampered and oversized downloads |
-| App tests with screenshots | `ZAIRENKAI_SCREENSHOT_DIR=<dir> ./gradlew :app:testDebugUnitTest` | 74 passed, 0 skipped; 63 PNGs (`ai-model-*` shows Download and Import) |
-| Lint | `./gradlew lint` | 0 errors; 24 dependency-version warnings |
-| Release side | Intelligence-Engine `tools/model_release.py stage` on the real model file | the file matches its manifest (SHA-256 `7671c0c3…`) |
-
-## Local AI, module 0.3.1, module update notices, signed dry run (2026-10-23)
-
-**Verdict: verified on an x86-64 Linux host (JVM, Robolectric, real runner and model on the
-host).** Nothing ran on a device.
-
-| Check | Command / evidence | Result |
-|---|---|---|
-| Components | `LLAMA_CPP_SRC=<b11500 checkout> ANDROID_NDK_HOME=/opt/android/android-ndk-r27d integration/scripts/build-components.sh` | exit 0; zie-run for arm64-v8a and x86_64 ("no network imports; needs: libc.so libdl.so libm.so"); module 0.3.1 from Modules `9175e1e` |
-| Module install on KernelSU-Next (simulated) | the real 0.3.1 zip extracted at mode 0644, `customize.sh` sourced with stub `ui_print`/`set_perm` up to step 3 | steps 1–2 pass ("31 files match SHA256SUMS"); 0.3.0 stopped there on the device |
-| Contracts | `integration/scripts/capture-contracts.sh` | exit 0; Core reports module 0.3.1 |
-| JVM tests | `./gradlew :integration-core:test` | 122 run, 121 passed, 1 skipped (the real-runner test without `ZIE_RUN`/`ZIE_MODEL`) |
-| Real runner through the agent | `ZIE_RUN=<host zie-run> ZIE_MODEL=<gguf> ./gradlew :integration-core:test --tests '*AiTest.theRealRunner*'` | passed, 8.0 s |
-| App tests with screenshots | `ZAIRENKAI_SCREENSHOT_DIR=<dir> ./gradlew :app:testDebugUnitTest` | 72 passed, 0 skipped; 63 PNGs (new: `preview-ai-chat-*` over the real agent, `ai-model-*`) |
-| Lint | `./gradlew lint` | 0 errors; 24 dependency-version warnings |
-| Build | `./gradlew assembleDebug assembleRelease` | both APKs; `lib/{arm64-v8a,x86_64}/libzierun.so` and `assets/intelligence/` present |
-| APK binaries | `llvm-nm -D --undefined-only`, `llvm-readelf -d` on the APK's `libzierun.so` | no networking import; NEEDED libm, libdl, libc |
-| Integration | `verify_integration.py lock`, `build`, `apk`, `report` | ok |
-| Signed dry run | throwaway key, `apksigner verify`, `verify_integration.py report --release` | v3 verified, 16 KB zipalign ok; one blocker: module catalog unsigned (maintainer key) |
-| Scripts | `python3 -m unittest discover -s integration/scripts/tests`; `shellcheck`; `actionlint` | 24 run, 23 passed, 1 skipped; clean; clean |
+The App's AI is native to this repository: `tools.json` and `intents.json` in
+`app/src/main/assets/intelligence/` are validated by JVM tests, with no model, GGUF file or
+external runtime. Results below are host/JVM evidence only; no physical-device validation of the AI
+is claimed.
 
 ## Updates, About, System Module redesign, module 0.3.0 (2026-10-23)
 
@@ -114,7 +89,7 @@ xxhdpi, light and dark):
   zcored, zfasd and ztune binaries (`integration-core/src/test/resources/contracts`); anything
   not captured fails as on a device without the component;
 - `preview-ai-chat-*`: the AI components with sample turns, labelled as samples. The app itself
-  never shows a transcript until an on-device runtime exists.
+  never shows a transcript until its native intent catalog loads and validates.
 
 One gallery run timed out waiting for the registry while lint ran in parallel; three later runs
 without lint passed.

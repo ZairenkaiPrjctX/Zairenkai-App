@@ -1,0 +1,289 @@
+[
+  {
+    "id": "core.health",
+    "description": "Health of Zairenkai-Core (zcored): ready or degraded, and why.",
+    "risk": "read_only",
+    "access": "read",
+    "permission": "root_via_core",
+    "reversible": true,
+    "timeout_ms": 5000,
+    "confirmation": "none",
+    "parameters": {"type": "object", "additionalProperties": false},
+    "output": "https://zairenkaiprjctx.github.io/schemas/sdk/core/health.schema.json"
+  },
+  {
+    "id": "core.capabilities",
+    "description": "What Core can read or control on this device, its owner and evidence.",
+    "risk": "read_only",
+    "access": "read",
+    "permission": "root_via_core",
+    "reversible": true,
+    "timeout_ms": 5000,
+    "confirmation": "none",
+    "parameters": {"type": "object", "additionalProperties": false},
+    "output": "https://zairenkaiprjctx.github.io/schemas/sdk/core/capabilities.schema.json"
+  },
+  {
+    "id": "core.modules",
+    "description": "Root modules installed for Core, their health, compatibility and versions.",
+    "risk": "read_only",
+    "access": "read",
+    "permission": "root_via_core",
+    "reversible": true,
+    "timeout_ms": 5000,
+    "confirmation": "none",
+    "parameters": {"type": "object", "additionalProperties": false},
+    "output": "https://zairenkaiprjctx.github.io/schemas/sdk/core/modules.schema.json"
+  },
+  {
+    "id": "core.audit",
+    "description": "Recent Core audit decisions, limited to a fixed number of records.",
+    "risk": "read_only",
+    "access": "read",
+    "permission": "root_via_core",
+    "reversible": true,
+    "timeout_ms": 5000,
+    "confirmation": "none",
+    "parameters": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["limit"],
+      "properties": {"limit": {"enum": ["10", "25", "50"]}}
+    },
+    "output": "https://zairenkaiprjctx.github.io/schemas/sdk/core/audit.schema.json"
+  },
+  {
+    "id": "thermal.snapshot",
+    "description": "Read-only thermal snapshot: temperatures, thermal status and sensor validity (zthermal).",
+    "risk": "read_only",
+    "access": "read",
+    "permission": "none",
+    "reversible": true,
+    "timeout_ms": 15000,
+    "confirmation": "none",
+    "parameters": {"type": "object", "additionalProperties": false},
+    "output": "https://zairenkaiprjctx.github.io/schemas/zthermal/snapshot.schema.json"
+  },
+  {
+    "id": "fas.status",
+    "description": "Frame-aware scheduling (FAS) status: running, enabled, profile and valid frame statistics.",
+    "risk": "read_only",
+    "access": "read",
+    "permission": "root_via_core",
+    "reversible": true,
+    "timeout_ms": 5000,
+    "confirmation": "none",
+    "parameters": {"type": "object", "additionalProperties": false},
+    "output": "https://zairenkaiprjctx.github.io/schemas/sdk/fas/status.schema.json"
+  },
+  {
+    "id": "tuning.telemetry",
+    "description": "Read-only CPU, GPU, memory, thermal and storage telemetry reported by Zairenkai-Tuning through Core. Reports unavailable or permission-restricted readings as such; never changes tuning.",
+    "risk": "read_only",
+    "access": "read",
+    "permission": "root_via_core",
+    "reversible": true,
+    "timeout_ms": 8000,
+    "confirmation": "none",
+    "parameters": {"type": "object", "additionalProperties": false},
+    "output": "https://zairenkaiprjctx.github.io/schemas/sdk/tuning/document.schema.json"
+  },
+  {
+    "id": "art.inspect",
+    "description": "Read-only ART/zart inspection: ART module, ISA variants, SELinux context and findings.",
+    "risk": "read_only",
+    "access": "read",
+    "permission": "none",
+    "reversible": true,
+    "timeout_ms": 20000,
+    "confirmation": "none",
+    "parameters": {"type": "object", "additionalProperties": false},
+    "output": "https://zairenkaiprjctx.github.io/schemas/zart/inspect.schema.json"
+  },
+  {
+    "id": "art.dexopt_app",
+    "description": "Read-only dexopt status of the Zairenkai app package; the package name is fixed in the tool.",
+    "risk": "read_only",
+    "access": "read",
+    "permission": "root_via_core",
+    "reversible": true,
+    "timeout_ms": 40000,
+    "confirmation": "none",
+    "parameters": {"type": "object", "additionalProperties": false},
+    "output": "https://zairenkaiprjctx.github.io/schemas/zart/dexopt.schema.json"
+  },
+  {
+    "id": "devicedb.candidates",
+    "description": "Packaged AFID device candidates and their verification status; never guessed support.",
+    "risk": "read_only",
+    "access": "read",
+    "permission": "none",
+    "reversible": true,
+    "timeout_ms": 5000,
+    "confirmation": "none",
+    "parameters": {"type": "object", "additionalProperties": false},
+    "output": "https://zairenkaiprjctx.github.io/schemas/afid/device-candidates.schema.json"
+  },
+  {
+    "id": "system.modules",
+    "description": "Packaged root-module catalog, roles and install states reported by the App.",
+    "risk": "read_only",
+    "access": "read",
+    "permission": "none",
+    "reversible": true,
+    "timeout_ms": 5000,
+    "confirmation": "none",
+    "parameters": {"type": "object", "additionalProperties": false},
+    "output": "https://zairenkaiprjctx.github.io/schemas/zairenkai/modules.schema.json"
+  },
+  {
+    "id": "updates.status",
+    "description": "App and module update state, available version and whether a download is in progress.",
+    "risk": "read_only",
+    "access": "read",
+    "permission": "none",
+    "reversible": true,
+    "timeout_ms": 5000,
+    "confirmation": "none",
+    "parameters": {"type": "object", "additionalProperties": false},
+    "output": "https://zairenkaiprjctx.github.io/schemas/zairenkai/updates.schema.json"
+  },
+  {
+    "id": "platform.info",
+    "description": "Android platform facts the App already knows: device, SoC, SDK, ABI and free storage.",
+    "risk": "read_only",
+    "access": "read",
+    "permission": "none",
+    "reversible": true,
+    "timeout_ms": 5000,
+    "confirmation": "none",
+    "parameters": {"type": "object", "additionalProperties": false},
+    "output": "https://zairenkaiprjctx.github.io/schemas/sdk/platform.schema.json"
+  },
+  {
+    "id": "ecosystem.capabilities",
+    "description": "Every Zairenkai capability registered by the App, its provider, privilege and current availability.",
+    "risk": "read_only",
+    "access": "read",
+    "permission": "none",
+    "reversible": true,
+    "timeout_ms": 5000,
+    "confirmation": "none",
+    "parameters": {"type": "object", "additionalProperties": false},
+    "output": "https://zairenkaiprjctx.github.io/schemas/sdk/registry/snapshot.schema.json"
+  },
+  {
+    "id": "ecosystem.inventory",
+    "description": "The organization repository inventory and the exact revisions the App was built from.",
+    "risk": "read_only",
+    "access": "read",
+    "permission": "none",
+    "reversible": true,
+    "timeout_ms": 5000,
+    "confirmation": "none",
+    "parameters": {"type": "object", "additionalProperties": false},
+    "output": "https://zairenkaiprjctx.github.io/schemas/zairenkai/inventory.schema.json"
+  },
+  {
+    "id": "settings.overview",
+    "description": "App preferences the user chose: language, theme and display options. No private data.",
+    "risk": "read_only",
+    "access": "read",
+    "permission": "none",
+    "reversible": true,
+    "timeout_ms": 5000,
+    "confirmation": "none",
+    "parameters": {"type": "object", "additionalProperties": false},
+    "output": "https://zairenkaiprjctx.github.io/schemas/zairenkai/settings.schema.json"
+  },
+  {
+    "id": "fas.set_profile",
+    "description": "Ask Core to switch the FAS profile (power_saver, balanced, performance, fast_response, adaptive).",
+    "risk": "system",
+    "access": "write",
+    "permission": "root_via_core",
+    "reversible": true,
+    "timeout_ms": 10000,
+    "confirmation": "explicit",
+    "core_operation": "fas_set_profile",
+    "parameters": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["profile"],
+      "properties": {"profile": {"enum": ["power_saver", "balanced", "performance", "fast_response", "adaptive"]}}
+    },
+    "output": "https://zairenkaiprjctx.github.io/schemas/sdk/core/envelope.schema.json"
+  },
+  {
+    "id": "fas.set_enabled",
+    "description": "Ask Core to enable or disable FAS; Core decides whether policy allows it.",
+    "risk": "system",
+    "access": "write",
+    "permission": "root_via_core",
+    "reversible": true,
+    "timeout_ms": 10000,
+    "confirmation": "explicit",
+    "core_operation": "fas_set_enabled",
+    "parameters": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled"],
+      "properties": {"enabled": {"enum": ["true", "false"]}}
+    },
+    "output": "https://zairenkaiprjctx.github.io/schemas/sdk/core/envelope.schema.json"
+  },
+  {
+    "id": "core.set_low_power_mode",
+    "description": "Ask Core to enable or disable low-power mode; Core decides whether policy allows it.",
+    "risk": "system",
+    "access": "write",
+    "permission": "root_via_core",
+    "reversible": true,
+    "timeout_ms": 10000,
+    "confirmation": "explicit",
+    "core_operation": "set_low_power_mode",
+    "parameters": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled"],
+      "properties": {"enabled": {"enum": ["true", "false"]}}
+    },
+    "output": "https://zairenkaiprjctx.github.io/schemas/sdk/core/envelope.schema.json"
+  },
+  {
+    "id": "tuning.set_io_scheduler",
+    "description": "Ask Core to set the storage I/O scheduler from Core's closed list.",
+    "risk": "system",
+    "access": "write",
+    "permission": "root_via_core",
+    "reversible": true,
+    "timeout_ms": 10000,
+    "confirmation": "explicit",
+    "core_operation": "tuning_set_io_scheduler",
+    "parameters": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["scheduler"],
+      "properties": {"scheduler": {"enum": ["mq-deadline", "kyber", "bfq", "none", "cfq", "deadline", "noop"]}}
+    },
+    "output": "https://zairenkaiprjctx.github.io/schemas/sdk/core/envelope.schema.json"
+  },
+  {
+    "id": "tuning.set_gpu_governor",
+    "description": "Ask Core to set the GPU governor from Core's closed list.",
+    "risk": "system",
+    "access": "write",
+    "permission": "root_via_core",
+    "reversible": true,
+    "timeout_ms": 10000,
+    "confirmation": "explicit",
+    "core_operation": "tuning_set_gpu_governor",
+    "parameters": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["governor"],
+      "properties": {"governor": {"enum": ["msm-adreno-tz", "simple_ondemand", "performance", "powersave"]}}
+    },
+    "output": "https://zairenkaiprjctx.github.io/schemas/sdk/core/envelope.schema.json"
+  }
+]

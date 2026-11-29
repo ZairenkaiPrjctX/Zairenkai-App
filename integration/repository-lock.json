@@ -90,22 +90,6 @@
       "license": "Aggregate: Zairenkai-Modules, Core and FAS are Apache-2.0; ztune (Zairenkai-Tuning 0c226b2) is GPL-3.0-only and ships with its licence and Corresponding Source (source/zairenkai-tuning-<commit>-src.tar.gz) in the zip. Each component's licence files are under licenses/<component>/.",
       "integration_status": "implemented",
       "note": "Pinned to Zairenkai-Modules dev a3efff654c1d4f936d1bf2417af586f71e44b6dd, the source commit used for the currently published v0.3.1 release. App must take Core/FAS from that module lock until a v0.3.2 module artifact is published and verified."
-    },
-    {
-      "id": "zie-run",
-      "repository": "ZairenkaiPrjctX/Zairenkai-Intelligence-Engine",
-      "url": "https://github.com/ZairenkaiPrjctX/Zairenkai-Intelligence-Engine.git",
-      "branch": "dev",
-      "commit": "08b1213a5fddf9ef3ca6eac59b0923d077e2432b",
-      "merged": true,
-      "packaging": "native executable zie-run, built with the repository's scripts/build-android.sh and packaged as lib/<abi>/libzierun.so (run as the app's uid, never through root); registry/tools.json, registry/output.gbnf and the model manifest as assets/intelligence/. The model file itself is not packaged: the user imports it and it is kept only if its size and SHA-256 match the manifest.",
-      "abis": [
-        "arm64-v8a",
-        "x86_64"
-      ],
-      "license": "Apache-2.0 (LICENSE, NOTICE at this commit; packaged in assets/licenses/zie-run/). zie-run statically links llama.cpp b11500 (097f5b53, MIT, \"The ggml authors\"; packaged in assets/licenses/llama.cpp/LICENSE). The model weights (Qwen2.5-0.5B-Instruct, Apache-2.0) are not in the APK.",
-      "note": "Automated candidate pin from ZairenkaiPrjctX/Zairenkai-Intelligence-Engine/dev at 08b1213a5fddf9ef3ca6eac59b0923d077e2432b; the App full-integration CI must pass before merge.",
-      "integration_status": "implemented"
     }
   ]
 }

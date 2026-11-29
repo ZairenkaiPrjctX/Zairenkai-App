@@ -54,16 +54,18 @@ import com.zairenkaiprjctx.integration.systemmodule.RuntimeProbe
 import com.zairenkaiprjctx.integration.systemmodule.adapterFor
 import com.zairenkaiprjctx.integration.thermaltools.ThermalToolsClient
 import com.zairenkaiprjctx.integration.zart.ZartClient
-import com.zairenkaiprjctx.integration.ai.RuntimeCall
+import com.zairenkaiprjctx.integration.ai.AiBuildFacts
+import com.zairenkaiprjctx.integration.ai.AiEngineInfo
+import com.zairenkaiprjctx.integration.ai.AiPlatformFacts
 import com.zairenkaiprjctx.integration.ai.AiToolRegistry
+import com.zairenkaiprjctx.integration.ai.AiUpdateFacts
+import com.zairenkaiprjctx.integration.ai.DeviceContext
 import com.zairenkaiprjctx.integration.ai.DeviceTools
 import com.zairenkaiprjctx.integration.ai.IntelligenceSubsystem
 import com.zairenkaiprjctx.integration.ai.LocalAgent
 import com.zairenkaiprjctx.integration.ai.LocalAiAssets
-import com.zairenkaiprjctx.integration.ai.ModelImport
-import com.zairenkaiprjctx.integration.ai.ModelManifest
-import com.zairenkaiprjctx.integration.ai.ModelStore
-import com.zairenkaiprjctx.integration.ai.ZieRuntime
+import com.zairenkaiprjctx.integration.ai.NativeIntentCatalog
+import com.zairenkaiprjctx.integration.ai.NativeIntentResolver
 import com.zairenkaiprjctx.app.ui.ai.LocalAiHost
 import kotlinx.coroutines.Dispatchers
 import kotlinx.serialization.json.Json
@@ -75,7 +77,6 @@ import java.io.File
 /** Revisions of the packaged components (assets/components.json, written by build-components.sh). */
 data class PackagedComponents(
     val zartCommit: String?, val zartVersion: String?, val zthermalCommit: String?, val zthermalVersion: String?, val afidCommit: String?,
-    val intelligenceCommit: String? = null,
 )
 
 /** Appearance preferences, persisted in SharedPreferences and observed by the root composable. */
@@ -218,9 +219,6 @@ class AppContainer(private val app: Application, val runner: CommandRunner = Pro
     /** zthermal, packaged the same way. */
     val zthermalPath: String? = nativeExecutable("libzthermal.so")
 
-    /** zie-run, the Local AI runner (arm64-v8a and x86_64 only), packaged the same way. */
-    val zieRunPath: String? = nativeExecutable("libzierun.so")
-
     private fun nativeExecutable(name: String): String? =
         File(app.applicationInfo.nativeLibraryDir, name).takeIf { it.isFile && it.canExecute() }?.absolutePath
 
@@ -242,7 +240,6 @@ class AppContainer(private val app: Application, val runner: CommandRunner = Pro
                 field("zart", "commit"), field("zart", "version"),
                 field("zthermal", "commit"), field("zthermal", "version"),
                 field("afid", "commit"),
-                field("intelligence", "commit"),
             )
         }.getOrNull()
     }
@@ -254,69 +251,82 @@ class AppContainer(private val app: Application, val runner: CommandRunner = Pro
     val core = CoreClient(root)
     val fas = FasClient(root)
 
-    /** The Local AI registry and model store, from the assets build-components.sh packaged. */
+    /** The App's own AI assets: a closed tool registry and a synthetic intent catalog. */
     val localAiAssets: Result<LocalAiAssets> by lazy {
         runCatching {
-            LocalAiAssets(
-                AiToolRegistry.parse(asset("intelligence/tools.json")),
-                ModelStore(File(app.filesDir, "models"), ModelManifest.parse(asset("intelligence/model.json"))),
-            )
+            val registry = AiToolRegistry.parse(asset("intelligence/tools.json"))
+            val catalog = NativeIntentCatalog.parse(asset("intelligence/intents.json"), registry)
+            LocalAiAssets(registry, catalog, NativeIntentResolver(catalog))
         }
     }
 
-    /** The grammar zie-run samples under, copied from the APK so the runner can open it by path. */
-    private val aiGrammar: File by lazy {
-        File(app.filesDir, "ai/output.gbnf").also { f ->
-            f.parentFile?.mkdirs()
-            f.writeText(asset("intelligence/output.gbnf"))
-        }
+    val intelligence = IntelligenceSubsystem({ localAiAssets }, versionName)
+
+    /** Live facts the AI may read, supplied by the App so integration-core never reaches into Android APIs. */
+    private val aiContext: DeviceContext by lazy {
+        DeviceContext(
+            registry = { registry.snapshot.value },
+            inventory = { inventory },
+            build = {
+                AiBuildFacts(listOfNotNull(
+                    components?.zartCommit?.let { "zart" to it },
+                    components?.zthermalCommit?.let { "zthermal" to it },
+                    components?.afidCommit?.let { "afid" to it },
+                ).toMap())
+            },
+            afid = { afid.getOrNull() },
+            modules = {
+                moduleCatalog?.modules.orEmpty().map { m -> "${m.id} (${m.role}): ${m.name}" }
+            },
+            updates = {
+                val u = updates.state.value
+                AiUpdateFacts(
+                    state = u::class.simpleName ?: "unknown",
+                    version = when (u) {
+                        is com.zairenkaiprjctx.app.update.UpdateState.Available -> u.release.version.toString()
+                        is com.zairenkaiprjctx.app.update.UpdateState.Downloading -> u.release.version.toString()
+                        is com.zairenkaiprjctx.app.update.UpdateState.Ready -> u.release.version.toString()
+                        is com.zairenkaiprjctx.app.update.UpdateState.NeedsInstallPermission -> u.release.version.toString()
+                        is com.zairenkaiprjctx.app.update.UpdateState.Installing -> u.release.version.toString()
+                        is com.zairenkaiprjctx.app.update.UpdateState.Failed -> u.release?.version?.toString()
+                        else -> null
+                    },
+                )
+            },
+            settings = {
+                val t = theme.settings.value
+                val u = updates.prefs.settings.value
+                mapOf(
+                    "language" to java.util.Locale.getDefault().language,
+                    "theme" to t.mode.name,
+                    "dynamic_color" to t.dynamicColor.toString(),
+                    "palette" to t.palette.name,
+                    "amoled" to t.amoled.toString(),
+                    "font" to t.font.source.name,
+                    "ui_scale" to t.uiScale.toString(),
+                    "glass" to t.glass.enabled.toString(),
+                    "update_channel" to u.channel.name,
+                    "auto_check" to u.autoCheck.toString(),
+                )
+            },
+            platform = {
+                val f = deviceFacts()
+                AiPlatformFacts(
+                    device = f.codename, soc = f.socModel ?: f.socManufacturer ?: "not reported",
+                    sdk = f.sdkInt.toString(), abi = f.supportedAbis.joinToString(", "),
+                    freeStorage = "${f.freeDataBytes / (1024 * 1024)} MiB",
+                )
+            },
+        )
     }
 
-    val zieRuntime = ZieRuntime({ zieRunPath }, runner, File(app.cacheDir, "ai"), threads = Runtime.getRuntime().availableProcessors().coerceIn(1, 4))
-
-    private fun totalMemoryBytes(): Long? = runCatching {
-        android.app.ActivityManager.MemoryInfo().also { app.getSystemService(android.app.ActivityManager::class.java).getMemoryInfo(it) }.totalMem.takeIf { it > 0 }
-    }.getOrNull()
-
-    val intelligence = IntelligenceSubsystem(zieRuntime, { localAiAssets }, ::totalMemoryBytes, components?.intelligenceCommit)
+    private val deviceTools: DeviceTools by lazy { DeviceTools(core, fas, zthermal, zart, aiContext, packageName) }
 
     val localAi: LocalAiHost = object : LocalAiHost {
-        override val manifest: ModelManifest? get() = localAiAssets.getOrNull()?.store?.manifest
+        override val engine: AiEngineInfo?
+            get() = localAiAssets.getOrNull()?.let { AiEngineInfo(it.intents.intents.size, it.registry.tools.size, versionName) }
 
-        override fun agent(): LocalAgent? {
-            val ai = localAiAssets.getOrNull() ?: return null
-            if (zieRunPath == null) return null
-            return LocalAgent(ai.registry, { prompt ->
-                if (!ai.store.installed()) RuntimeCall.Unavailable("model not imported; common device checks do not need the model")
-                else zieRuntime.generate(ai.store.file, aiGrammar, prompt, maxTokens = 160, timeoutMs = 90_000)
-            }, DeviceTools(core, fas, zthermal))
-        }
-
-        override fun importModel(uri: android.net.Uri, progress: (Long) -> Unit): ModelImport {
-            val store = localAiAssets.getOrNull()?.store ?: return ModelImport.Failed("Local AI assets are not packaged")
-            return runCatching {
-                app.contentResolver.openInputStream(uri)?.use { store.import(it, progress) } ?: ModelImport.Failed("the file could not be opened")
-            }.getOrElse { ModelImport.Failed(it.message ?: "the file could not be read") }
-        }
-
-        override fun downloadModel(progress: (Long) -> Unit, cancelled: () -> Boolean): ModelImport {
-            val store = localAiAssets.getOrNull()?.store ?: return ModelImport.Failed("Local AI assets are not packaged")
-            val transport = com.zairenkaiprjctx.integration.update.HttpsTransport(
-                "Zairenkai-App/${BuildConfig.VERSION_NAME} (+https://github.com/ZairenkaiPrjctX/Zairenkai-App)",
-            )
-            return runCatching {
-                store.download({ offset -> transport.get(store.manifest.releaseUrl, "application/octet-stream", offset) }, progress, cancelled)
-            }.getOrElse { ModelImport.Failed(it.message ?: it.javaClass.simpleName) }
-        }
-
-        override fun partialBytes(): Long = localAiAssets.getOrNull()?.store?.partialBytes() ?: 0
-
-        override fun meteredNetwork(): Boolean =
-            runCatching { app.getSystemService(android.net.ConnectivityManager::class.java).isActiveNetworkMetered }.getOrDefault(true)
-
-        override fun deleteModel() {
-            localAiAssets.getOrNull()?.store?.delete()
-        }
+        override fun agent(): LocalAgent? = localAiAssets.getOrNull()?.let { LocalAgent(it.registry, it.resolver, deviceTools) }
 
         override suspend fun refreshAvailability() {
             registry.refresh(intelligence.id)

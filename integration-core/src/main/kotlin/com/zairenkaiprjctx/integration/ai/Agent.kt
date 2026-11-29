@@ -2,19 +2,36 @@
 // Copyright 2026 ZairenkaiPrjctX contributors
 package com.zairenkaiprjctx.integration.ai
 
+import com.zairenkaiprjctx.integration.afid.AfidCatalog
 import com.zairenkaiprjctx.integration.core.ActionResult
 import com.zairenkaiprjctx.integration.core.CoreCall
 import com.zairenkaiprjctx.integration.core.CoreClient
 import com.zairenkaiprjctx.integration.core.CoreOperation
 import com.zairenkaiprjctx.integration.core.FasProfileName
+import com.zairenkaiprjctx.integration.core.TuningGpuGovernor
+import com.zairenkaiprjctx.integration.core.TuningIoScheduler
 import com.zairenkaiprjctx.integration.core.TuningReading
+import com.zairenkaiprjctx.integration.ecosystem.OrganizationInventory
 import com.zairenkaiprjctx.integration.fas.FasCall
 import com.zairenkaiprjctx.integration.fas.FasClient
+import com.zairenkaiprjctx.integration.registry.RegistrySnapshot
 import com.zairenkaiprjctx.integration.thermaltools.ThermalToolsClient
 import com.zairenkaiprjctx.integration.thermaltools.ThermalToolsResult
+import com.zairenkaiprjctx.integration.zart.Obs
+import com.zairenkaiprjctx.integration.zart.ZartClient
+import com.zairenkaiprjctx.integration.zart.ZartResult
+import kotlinx.serialization.json.JsonArray
+import java.util.Locale
 
 /** What a read-only tool found, keyed so the UI can label each value in the user's language. */
-enum class FactKey { STATE, VERSION, REASONS, CAPABILITIES, AVAILABLE, HOTTEST, FRAMEWORK_STATUS, BATTERY, ZONES, RUNNING, ENABLED, PROFILE, FPS, TUNING_SOC, TUNING_CPU, TUNING_GPU, TUNING_MEMORY, TUNING_STORAGE }
+enum class FactKey {
+    STATE, VERSION, CORE_API, REASONS, CAPABILITIES, AVAILABLE, OWNERS, MODULES, MODULE_HEALTH, AUDIT,
+    HOTTEST, FRAMEWORK_STATUS, BATTERY, ZONES, RUNNING, ENABLED, PROFILE, FPS,
+    TUNING_SOC, TUNING_CPU, TUNING_GPU, TUNING_MEMORY, TUNING_STORAGE,
+    ART_VERSION, ART_MODULE, ART_ISA, PLATFORM, DEXOPT, CANDIDATES, VERIFIED,
+    UPDATE_VERSION, UPDATE_STATE, SOC, SDK, ABI, CAPABILITY_IDS, PROVIDERS,
+    REPOSITORIES, DETAIL, SETTINGS, STORAGE,
+}
 
 data class Fact(val key: FactKey, val value: String)
 
@@ -22,6 +39,26 @@ sealed interface ToolOutcome {
     data class Completed(val facts: List<Fact>) : ToolOutcome
     data class Failed(val detail: String) : ToolOutcome
 }
+
+/** Live App facts the native resolver may read. All lambdas are called at answer time, never cached. */
+data class AiBuildFacts(val revisions: Map<String, String> = emptyMap())
+
+data class AiUpdateFacts(val state: String, val version: String? = null)
+
+data class AiPlatformFacts(
+    val device: String, val soc: String, val sdk: String, val abi: String, val freeStorage: String,
+)
+
+data class DeviceContext(
+    val registry: () -> RegistrySnapshot? = { null },
+    val inventory: () -> OrganizationInventory? = { null },
+    val build: () -> AiBuildFacts = { AiBuildFacts() },
+    val afid: () -> AfidCatalog? = { null },
+    val modules: () -> List<String> = { emptyList() },
+    val updates: () -> AiUpdateFacts? = { null },
+    val settings: () -> Map<String, String> = { emptyMap() },
+    val platform: () -> AiPlatformFacts? = { null },
+)
 
 /** The device behind the registry's tools. Reads only; changes go to Core's submit. */
 interface AiDevice {
@@ -43,29 +80,23 @@ sealed interface ChangeResult {
 }
 
 /**
- * The Local AI turn, as the engine's agent defines it: prompt → local model under the grammar →
- * re-validated plan → read-only tools run → system tools become Core dry runs. Nothing changes
+ * The Local AI turn owned by Zairenkai-App: a native resolver maps the request to typed calls from
+ * the closed registry, read-only tools run, and system tools become Core dry runs. Nothing changes
  * until [apply] is called for a change the user approved, and only Core applies it.
  */
 class LocalAgent(
     private val registry: AiToolRegistry,
-    private val generate: (String) -> RuntimeCall<String>,
+    private val resolver: NativeIntentResolver,
     private val device: AiDevice,
 ) {
     fun handle(utterance: String): AgentReply {
-        // Small on-device models are not reliable routers. For obvious device questions, choose a
-        // read-only tool deterministically so the common prompts answer from live measurements,
-        // even before the optional language model has been imported. Free-form questions still use
-        // the constrained local model below.
-        val plan = DeviceIntentRouter.plan(registry, utterance) ?: run {
-            val raw = when (val r = generate(AiPrompt.build(registry, utterance))) {
-                is RuntimeCall.Ok -> r.value
-                is RuntimeCall.Unavailable -> return AgentReply.Rejected("local model unavailable: ${r.reason}")
-            }
-            when (val p = AiPlanParser.parse(registry, raw)) {
-                is PlanResult.Ok -> p.plan
-                is PlanResult.Rejected -> return AgentReply.Rejected(p.reason)
-            }
+        val resolution = resolver.resolve(registry, utterance)
+        val plan = when (resolution) {
+            is NativeResolution.Understood -> resolution.plan
+            is NativeResolution.Unknown -> AiPlan(
+                language = resolution.language, goal = "", confidencePercent = 0,
+                calls = emptyList(), clarification = resolution.clarification,
+            )
         }
         val reads = mutableListOf<Pair<AiCall, ToolOutcome>>()
         val changes = mutableListOf<ProposedChange>()
@@ -103,6 +134,10 @@ class LocalAgent(
 
     private fun operation(tool: AiTool, call: AiCall): CoreOperation? = when (tool.coreOperation) {
         "fas_set_profile" -> FasProfileName.fromWire(call.arguments["profile"])?.let { CoreOperation.FasSetProfile(it) }
+        "fas_set_enabled" -> call.arguments["enabled"]?.toBooleanStrictOrNull()?.let { CoreOperation.FasSetEnabled(it) }
+        "set_low_power_mode" -> call.arguments["enabled"]?.toBooleanStrictOrNull()?.let { CoreOperation.SetLowPowerMode(it) }
+        "tuning_set_io_scheduler" -> TuningIoScheduler.fromWire(call.arguments["scheduler"])?.let { CoreOperation.TuningSetIoScheduler(it) }
+        "tuning_set_gpu_governor" -> TuningGpuGovernor.fromWire(call.arguments["governor"])?.let { CoreOperation.TuningSetGpuGovernor(it) }
         else -> null
     }
 
@@ -118,59 +153,22 @@ class LocalAgent(
     }
 }
 
-/** Deterministic routing for obvious prompts; every route is to a closed, read-only tool. */
-internal object DeviceIntentRouter {
-    fun plan(registry: AiToolRegistry, utterance: String): AiPlan? {
-        val q = utterance.lowercase(java.util.Locale.ROOT)
-            .replace(Regex("[^\\p{L}\\p{N}_]+"), " ")
-            .trim()
-        if (q.isEmpty()) return null
-        fun has(vararg words: String) = words.any { Regex("(^| )" + Regex.escape(it) + "( |$)").containsMatchIn(q) }
-        fun call(id: String) = if (registry.get(id) != null) AiCall(id, emptyMap()) else null
-        val isId = has("kenapa", "mengapa", "saya", "hp", "panas", "cek", "periksa", "profil", "aktif", "perangkat", "apa", "yang", "bisa", "mana", "kesehatan", "integrasi", "kendalikan", "suhu", "memori", "penyimpanan", "sekarang", "tolong", "apakah")
-        // Every write request stays on the model -> Core dry-run -> explicit approval path.
-        if (has("set", "switch", "ubah", "ganti", "aktifkan", "apply", "atur", "enable", "disable", "change")) return null
-        val route = when {
-            // Only route a real status question. A change request stays on the model -> Core
-            // dry-run -> explicit human confirmation path.
-            has("fas") && has("profile", "profil") &&
-                has("active", "aktif", "current", "currently", "mana", "which", "status", "apa", "what") ->
-                "fas.status" to if (isId) "Memeriksa status dan profil FAS aktif" else "Checking the active FAS profile"
-            has("panas", "hot", "overheat", "overheating", "suhu", "temperature", "thermal") ->
-                "thermal.snapshot" to if (isId) "Membaca sensor termal yang tersedia" else "Reading available thermal sensors"
-            has("tuning", "cpu", "gpu", "governor", "scheduler", "ram", "memory", "memori", "frekuensi", "frequency", "performa", "performance", "lag", "lemot") ->
-                "tuning.telemetry" to if (isId) "Membaca telemetri CPU, GPU, memori, dan penyimpanan" else "Reading CPU, GPU, memory and storage telemetry"
-            has("root", "integrasi", "integration", "core", "status", "healthy", "health", "kapabilitas", "capabilities", "kontrol", "control", "kendalikan", "available") ->
-                "core.health" to if (isId) "Memeriksa kesehatan integrasi Zairenkai" else "Checking Zairenkai integration health"
-            else -> null
-        }
-        val selected = route ?: return null
-        val primary = call(selected.first) ?: return null
-        val ids = when (selected.first) {
-            "core.health" -> listOfNotNull(primary, call("core.capabilities"), call("tuning.telemetry"))
-            else -> listOf(primary)
-        }.take(AiPlanParser.MAX_CALLS)
-        val clarification = when (selected.first) {
-            "thermal.snapshot" -> if (isId) "Data ini menunjukkan sensor yang terbaca, bukan bukti tunggal penyebab perangkat panas." else "These readings show the available sensors; they do not by themselves prove the cause of heat."
-            "tuning.telemetry" -> if (isId) "Hanya nilai yang berhasil dibaca yang ditampilkan. Pembacaan yang dibatasi izin akan tetap ditandai sebagai tidak tersedia; tidak ada pengaturan yang diubah." else "Only successful readings are shown. Permission-restricted values remain unavailable; no settings were changed."
-            else -> if (isId) "Hasil ini berasal dari data perangkat yang benar-benar tersedia." else "This answer comes from the device data available right now."
-        }
-        return AiPlan(
-            language = if (isId) "id" else "en",
-            goal = selected.second,
-            confidencePercent = 100,
-            calls = ids,
-            clarification = clarification,
-        )
-    }
-}
-
-/** The registry's read-only tools on the real clients: Core and zfasd through root, zthermal as the app. */
-class DeviceTools(private val core: CoreClient, private val fas: FasClient, private val zthermal: ThermalToolsClient) : AiDevice {
+/**
+ * The App's closed read tools on real sources: Core, zfasd, zthermal and zart through the existing
+ * root gate, plus facts the App already holds in memory (registry, AFID, modules, settings).
+ */
+class DeviceTools(
+    private val core: CoreClient,
+    private val fas: FasClient,
+    private val zthermal: ThermalToolsClient,
+    private val zart: ZartClient? = null,
+    private val context: DeviceContext = DeviceContext(),
+    private val packageName: String = "",
+) : AiDevice {
     override fun read(toolId: String): ToolOutcome = when (toolId) {
         "core.health" -> when (val h = core.health()) {
             is CoreCall.Ok -> ToolOutcome.Completed(
-                listOf(Fact(FactKey.STATE, h.value.state), Fact(FactKey.VERSION, h.value.version)) +
+                listOf(Fact(FactKey.STATE, h.value.state), Fact(FactKey.VERSION, h.value.version), Fact(FactKey.CORE_API, h.value.coreApi)) +
                     h.value.reasons.takeIf { it.isNotEmpty() }?.let { listOf(Fact(FactKey.REASONS, it.joinToString("; "))) }.orEmpty(),
             )
             else -> ToolOutcome.Failed(LocalAgent.describe(h))
@@ -178,12 +176,30 @@ class DeviceTools(private val core: CoreClient, private val fas: FasClient, priv
         "core.capabilities" -> when (val c = core.capabilities()) {
             is CoreCall.Ok -> {
                 val available = c.value.filter { it.status == "read_write" || it.status == "read_only" }.map { "${it.id} (${it.status})" }
-                ToolOutcome.Completed(
-                    listOf(Fact(FactKey.CAPABILITIES, c.value.size.toString())) +
-                        listOf(Fact(FactKey.AVAILABLE, available.joinToString(", ").ifEmpty { "-" })),
-                )
+                ToolOutcome.Completed(listOf(
+                    Fact(FactKey.CAPABILITIES, c.value.size.toString()),
+                    Fact(FactKey.AVAILABLE, available.joinToString(", ").ifEmpty { "-" }),
+                    Fact(FactKey.OWNERS, c.value.map { "${it.id}: ${it.owner}" }.distinct().joinToString("; ").take(500).ifEmpty { "-" }),
+                ))
             }
             else -> ToolOutcome.Failed(LocalAgent.describe(c))
+        }
+        "core.modules" -> when (val m = core.modules()) {
+            is CoreCall.Ok -> ToolOutcome.Completed(listOf(
+                Fact(FactKey.MODULES, m.value.size.toString()),
+                Fact(FactKey.MODULE_HEALTH, m.value.joinToString("; ") { "${it.id}: ${it.health}${if (it.compatible) "" else " (incompatible)"}" }.take(500).ifEmpty { "-" }),
+            ))
+            else -> ToolOutcome.Failed(LocalAgent.describe(m))
+        }
+        "core.audit" -> when (val a = core.audit(25)) {
+            is CoreCall.Ok -> ToolOutcome.Completed(listOf(Fact(
+                FactKey.AUDIT,
+                when (val value = a.value) {
+                    is JsonArray -> "${value.size} records; " + value.take(5).joinToString("; ")
+                    else -> value.toString()
+                }.take(600).ifEmpty { "no audit records" },
+            )))
+            else -> ToolOutcome.Failed(LocalAgent.describe(a))
         }
         "fas.status" -> when (val f = fas.status()) {
             is FasCall.Ok -> ToolOutcome.Completed(
@@ -191,7 +207,7 @@ class DeviceTools(private val core: CoreClient, private val fas: FasClient, priv
                     Fact(FactKey.RUNNING, f.value.running.toString()),
                     f.value.enabled?.let { Fact(FactKey.ENABLED, it.toString()) },
                     f.value.profile?.let { Fact(FactKey.PROFILE, it) },
-                    f.value.displayableFps?.let { Fact(FactKey.FPS, "%.1f".format(java.util.Locale.ROOT, it)) },
+                    f.value.displayableFps?.let { Fact(FactKey.FPS, "%.1f".format(Locale.ROOT, it)) },
                 ),
             )
             FasCall.NotInstalled -> ToolOutcome.Failed("zfasd is not installed")
@@ -205,9 +221,9 @@ class DeviceTools(private val core: CoreClient, private val fas: FasClient, priv
                 val s = t.value.summary
                 ToolOutcome.Completed(
                     listOfNotNull(
-                        s.hottest?.let { Fact(FactKey.HOTTEST, "%.1f °C (%s)".format(java.util.Locale.ROOT, it.millicelsius / 1000.0, it.name ?: it.source)) },
+                        s.hottest?.let { Fact(FactKey.HOTTEST, "%.1f °C (%s)".format(Locale.ROOT, it.millicelsius / 1000.0, it.name ?: it.source)) },
                         s.frameworkStatus?.let { Fact(FactKey.FRAMEWORK_STATUS, it) },
-                        s.batteryMillicelsius?.let { Fact(FactKey.BATTERY, "%.1f °C".format(java.util.Locale.ROOT, it / 1000.0)) },
+                        s.batteryMillicelsius?.let { Fact(FactKey.BATTERY, "%.1f °C".format(Locale.ROOT, it / 1000.0)) },
                         Fact(FactKey.ZONES, "${s.zonesValid}/${s.zones}"),
                     ),
                 )
@@ -223,16 +239,97 @@ class DeviceTools(private val core: CoreClient, private val fas: FasClient, priv
                         append("load ").append(v.cpu.load.display())
                         append("; cores ").append(v.cpu.present.ids?.size?.toString() ?: v.cpu.present.display())
                         v.cpu.cores.firstOrNull()?.let { core ->
-                            append("; core ").append(core.id).append(" ").append(core.curFreq.number?.let { "%.0f MHz".format(java.util.Locale.ROOT, it / 1000.0) } ?: core.curFreq.display())
+                            append("; core ").append(core.id).append(" ").append(core.curFreq.number?.let { "%.0f MHz".format(Locale.ROOT, it / 1000.0) } ?: core.curFreq.display())
                             append("; governor ").append(core.governor.display())
                         }
                     }),
-                    Fact(FactKey.TUNING_GPU, "frequency ${v.gpu.curFreq.number?.let { "%.0f MHz".format(java.util.Locale.ROOT, it / 1_000_000.0) } ?: v.gpu.curFreq.display()}; governor ${v.gpu.governor.display()}; GPU thermal ${v.thermal.gpu.display()}"),
+                    Fact(FactKey.TUNING_GPU, "frequency ${v.gpu.curFreq.number?.let { "%.0f MHz".format(Locale.ROOT, it / 1_000_000.0) } ?: v.gpu.curFreq.display()}; governor ${v.gpu.governor.display()}; GPU thermal ${v.thermal.gpu.display()}"),
                     Fact(FactKey.TUNING_MEMORY, "used ${v.memory.used.bytesMiB()} MiB / total ${v.memory.total.bytesMiB()} MiB; available ${v.memory.available.bytesMiB()} MiB; swap used ${v.memory.swapUsed.bytesMiB()} MiB"),
                     Fact(FactKey.TUNING_STORAGE, v.storage.joinToString("; ") { "${it.device}: ${it.scheduler.display()}" }.ifBlank { "No storage scheduler readings were reported" }),
                 ))
             }
             else -> ToolOutcome.Failed(LocalAgent.describe(t))
+        }
+        "art.inspect" -> {
+            val client = zart ?: return ToolOutcome.Failed("zart is not packaged for this ABI")
+            when (val r = client.inspect()) {
+                is ZartResult.Ok -> {
+                    val v = r.value
+                    ToolOutcome.Completed(listOfNotNull(
+                        Fact(FactKey.ART_VERSION, v.zartVersion),
+                        v.selinuxContext.let { Fact(FactKey.PLATFORM, it.display()) },
+                        Fact(FactKey.ART_MODULE, v.artModule.display { modules ->
+                            modules.joinToString("; ") { it.versionName ?: it.modulePath ?: it.partition ?: "module" }
+                        }),
+                        Fact(FactKey.ART_ISA, v.isa.joinToString("; ") { "${it.abi} ${it.variant.display()}" }.ifEmpty { "-" }),
+                    ))
+                }
+                is ZartResult.Failed -> ToolOutcome.Failed(r.detail)
+            }
+        }
+        "art.dexopt_app" -> {
+            val client = zart ?: return ToolOutcome.Failed("zart is not packaged for this ABI")
+            if (packageName.isEmpty()) return ToolOutcome.Failed("no app package is available to inspect")
+            when (val r = client.dexoptStatus(packageName)) {
+                is ZartResult.Ok -> ToolOutcome.Completed(listOf(Fact(FactKey.DEXOPT, r.value.dexoptDisplay())))
+                is ZartResult.Failed -> ToolOutcome.Failed(r.detail)
+            }
+        }
+        "devicedb.candidates" -> {
+            val catalog = context.afid()
+            if (catalog == null) ToolOutcome.Failed("the AFID device catalog is not packaged")
+            else ToolOutcome.Completed(listOf(
+                Fact(FactKey.CANDIDATES, catalog.devices.size.toString()),
+                Fact(FactKey.VERIFIED, catalog.devices.count { it.sourceUrl.startsWith("https://github.com/") }.toString() +
+                    " (AFID labels every entry ${catalog.verification}; a candidate is not device support)"),
+            ))
+        }
+        "system.modules" -> {
+            val modules = context.modules()
+            if (modules.isEmpty()) ToolOutcome.Failed("no system module catalog is available")
+            else ToolOutcome.Completed(listOf(
+                Fact(FactKey.MODULES, modules.size.toString()),
+                Fact(FactKey.MODULE_HEALTH, modules.joinToString("; ").take(600)),
+            ))
+        }
+        "updates.status" -> {
+            val u = context.updates()
+            if (u == null) ToolOutcome.Failed("update state is not available")
+            else ToolOutcome.Completed(listOfNotNull(
+                Fact(FactKey.UPDATE_STATE, u.state),
+                u.version?.let { Fact(FactKey.UPDATE_VERSION, it) },
+            ))
+        }
+        "platform.info" -> {
+            val p = context.platform()
+            if (p == null) ToolOutcome.Failed("platform facts are not available")
+            else ToolOutcome.Completed(listOf(
+                Fact(FactKey.PLATFORM, p.device), Fact(FactKey.SOC, p.soc),
+                Fact(FactKey.SDK, p.sdk), Fact(FactKey.ABI, p.abi), Fact(FactKey.STORAGE, p.freeStorage),
+            ))
+        }
+        "ecosystem.capabilities" -> {
+            val snapshot = context.registry()
+            if (snapshot == null || snapshot.records.isEmpty()) ToolOutcome.Failed("the capability registry is not loaded yet")
+            else ToolOutcome.Completed(listOf(
+                Fact(FactKey.CAPABILITY_IDS, snapshot.records.joinToString(", ") { it.id }.take(600)),
+                Fact(FactKey.AVAILABLE, snapshot.records.count { it.availability.usable }.toString() + "/" + snapshot.records.size),
+                Fact(FactKey.PROVIDERS, snapshot.records.map { it.provider.repository }.distinct().joinToString(", ").take(400)),
+            ))
+        }
+        "ecosystem.inventory" -> {
+            val inventory = context.inventory()
+            if (inventory == null) ToolOutcome.Failed("the organization inventory is not packaged")
+            else ToolOutcome.Completed(listOf(
+                Fact(FactKey.REPOSITORIES, inventory.repositories.size.toString()),
+                Fact(FactKey.DETAIL, inventory.repositories.joinToString("; ") { "${it.name}: ${it.integrationStatus}" }.take(600)),
+                Fact(FactKey.VERSION, context.build().revisions.entries.joinToString("; ") { "${it.key}=${it.value}" }.take(400).ifEmpty { "-" }),
+            ))
+        }
+        "settings.overview" -> {
+            val settings = context.settings()
+            if (settings.isEmpty()) ToolOutcome.Failed("no app preferences are available")
+            else ToolOutcome.Completed(listOf(Fact(FactKey.SETTINGS, settings.entries.joinToString("; ") { "${it.key}: ${it.value}" }.take(600))))
         }
         else -> ToolOutcome.Failed("no executor for $toolId")
     }
@@ -240,15 +337,36 @@ class DeviceTools(private val core: CoreClient, private val fas: FasClient, priv
     override fun submit(op: CoreOperation, dryRun: Boolean): CoreCall<ActionResult> = core.submit(op, dryRun)
 }
 
+/** An zart observation is shown from its own status; a missing value is never replaced by a guess. */
+private fun <T> Obs<T>.display(): String = when (this) {
+    is Obs.Value -> value.toString()
+    is Obs.Missing -> "$status ($source)${detail.takeIf { it.isNotBlank() }?.let { ": $it" } ?: ""}"
+}
+
+private fun <T> Obs<T>.display(render: (T) -> String): String = when (this) {
+    is Obs.Value -> render(value)
+    is Obs.Missing -> "$status ($source)${detail.takeIf { it.isNotBlank() }?.let { ": $it" } ?: ""}"
+}
+
+private fun PackageDexoptDisplay(value: com.zairenkaiprjctx.integration.zart.PackageDexopt): String =
+    value.primary.joinToString("; ") { file ->
+        file.path + " [" + file.statuses.joinToString(", ") { "${it.isa}: ${it.status}" } + "]"
+    }.ifEmpty { "no dexopt observations" }
+
+private fun com.zairenkaiprjctx.integration.zart.Obs<com.zairenkaiprjctx.integration.zart.PackageDexopt>.dexoptDisplay(): String =
+    when (this) {
+        is Obs.Value -> PackageDexoptDisplay(value)
+        is Obs.Missing -> "$status ($source)${detail.takeIf { it.isNotBlank() }?.let { ": $it" } ?: ""}"
+    }
 
 /** A failed reading is shown as a status, never as a guessed or stale numeric value. */
 private fun TuningReading.display(): String = if (!ok) {
     status + detail?.takeIf { it.isNotBlank() }?.let { ": $it" }.orEmpty()
 } else {
-    text ?: number?.let { n -> if (unit == "percent" || unit == "celsius") "%.1f %s".format(java.util.Locale.ROOT, n, if (unit == "celsius") "°C" else "%") else "%.0f %s".format(java.util.Locale.ROOT, n, unit) }
+    text ?: number?.let { n -> if (unit == "percent" || unit == "celsius") "%.1f %s".format(Locale.ROOT, n, if (unit == "celsius") "°C" else "%") else "%.0f %s".format(Locale.ROOT, n, unit) }
         ?: long?.let { "$it $unit" } ?: ids?.joinToString(",") ?: "available"
 }
 
-private fun TuningReading.bytesMiB(): String = long?.let { "%.0f".format(java.util.Locale.ROOT, it / 1048576.0) }
-    ?: number?.let { "%.0f".format(java.util.Locale.ROOT, it / 1048576.0) }
+private fun TuningReading.bytesMiB(): String = long?.let { "%.0f".format(Locale.ROOT, it / 1048576.0) }
+    ?: number?.let { "%.0f".format(Locale.ROOT, it / 1048576.0) }
     ?: display()

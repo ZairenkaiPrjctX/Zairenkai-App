@@ -22,7 +22,7 @@ class ArtifactSyncTests(unittest.TestCase):
         self.assertEqual((0, 3, 2), artifact_sync.semver("v0.3.2"))
         self.assertIsNone(artifact_sync.semver("v0.3.2-beta.1"))
         self.assertEqual(set(artifact_sync.EXPECTED_COMPONENTS), {"zairenkai-core", "zairenkai-fas", "zairenkai-tuning"})
-        self.assertEqual(set(source_sync.DIRECT), {"zart", "zthermal", "afid-device-candidates", "zie-run"})
+        self.assertEqual(set(source_sync.DIRECT), {"zart", "zthermal", "afid-device-candidates"})
 
     def test_rejects_foreign_or_unpinned_manifest(self):
         manifest = {

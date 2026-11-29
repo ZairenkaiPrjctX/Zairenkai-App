@@ -8,7 +8,7 @@ The Android app for the Zairenkai ecosystem. One APK reaches the components that
 | Control plane | Zairenkai-Core | root: `zcored ctl` (protocol v1). Health, telemetry, module inventory, and policy-checked actions with a dry-run preview |
 | Frame-aware scheduling | Zairenkai-FAS | root: `zfasd ctl`. Status (frame statistics, decision, thermal cap) and control when Core is not running |
 | Tuning telemetry | Zairenkai-Tuning, shipped by Modules and invoked by Core | Read-only CPU/GPU/memory/storage/SoC telemetry. Scheduler/governor writes stay blocked unless an exact-device hardware-validated profile authorizes them |
-| Local AI | Zairenkai-Intelligence-Engine | Packaged `zie-run` for arm64-v8a/x86_64; model download/import is user-triggered and SHA-256 verified |
+| Native AI | Zairenkai App | Intent resolution from the App's own `tools.json` and `intents.json` assets; no GGUF, model or external runtime |
 | Schema contracts | Zairenkai-Sdk | Canonical schemas and compatibility contracts; not a privileged runtime or a binary to install |
 | ART inspection | Zairenkai-ART | packaged `zart` executable. ART module, ART/dexopt properties, ISA config vs CPU; dexopt status via root |
 | Thermal diagnostics | Zairenkai-ThermalTools | packaged `zthermal` executable, read only: thermal zones, trip points, cooling devices; framework thermal status via root on request. No thermal controls exist |
@@ -16,9 +16,9 @@ The Android app for the Zairenkai ecosystem. One APK reaches the components that
 | Android platform | – | public APIs: identity, thermal status and headroom, battery saver, ART APEX version |
 
 The integration is deliberately explicit rather than copying every repository into the APK or root
-module. The on-device AI runtime comes from Zairenkai-Intelligence-Engine; its model weights are a
-separate, user-triggered download/import and are verified by manifest size and SHA-256.
-Zairenkai-Sdk is the canonical schema/contract source, not a device daemon. Zairenkai-Graphics-Platform
+module. The AI lives in the App: `app/src/main/assets/intelligence/tools.json` and `intents.json`
+drive a native intent resolver. There is no GGUF file, model download, grammar file or external AI
+runtime. Zairenkai-Sdk is the canonical schema/contract source, not a device daemon. Zairenkai-Graphics-Platform
 contains the read-only `zgfx` Vulkan/OpenGL ES probe, but is **not yet packaged or exposed in this app**.
 Other repositories are tracked in `integration/organization-repositories.json`; no feature is claimed
 merely because a repository exists. See `integration/repository-audit.md` for exact revisions, build

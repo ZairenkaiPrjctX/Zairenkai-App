@@ -21,7 +21,6 @@ DIRECT = {
     "zart": "ZairenkaiPrjctX/Zairenkai-ART",
     "zthermal": "ZairenkaiPrjctX/Zairenkai-ThermalTools",
     "afid-device-candidates": "ZairenkaiPrjctX/Zairenkai-Database-Source",
-    "zie-run": "ZairenkaiPrjctX/Zairenkai-Intelligence-Engine",
 }
 SHA1 = re.compile(r"^[0-9a-f]{40}$")
 

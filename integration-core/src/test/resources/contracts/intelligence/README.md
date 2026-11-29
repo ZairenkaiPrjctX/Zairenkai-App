@@ -1,21 +1,13 @@
-# Zairenkai Local AI (Zairenkai-Intelligence-Engine)
+# Native Local AI contract fixtures
 
-- `tools.json`, `output.gbnf` and `model.json` are byte copies of `registry/tools.json`,
-  `registry/output.gbnf` and
-  `models/qwen2.5-0.5b-instruct-q4_0.json` at Zairenkai-Intelligence-Engine `af31fd7`. They are
-  the files `build-components.sh` packages as `assets/intelligence/`.
-- `prompt-<case>.txt` is what the engine's own `zie.agent.build_prompt` returned for the
-  utterance `cases.json` names, at `af31fd7` (Python 3.13). `AiTest` checks that the app's
-  `AiPrompt.build` produces the same bytes.
-- `output-<case>.json` is the stdout of the real runner on that prompt, captured on a Linux
-  x86_64 host on 2026-10-23:
+`tools.json` and `intents.json` are byte copies of the App-owned assets in
+`app/src/main/assets/intelligence/`. They are fixtures for the JVM test only; no component script
+copies them into the APK from another repository.
 
-  ```
-  zie-run -m qwen2.5-0.5b-instruct-q4_0.gguf -g registry/output.gbnf -f prompt-<case>.txt -n 160 -t 4
-  ```
+The App does not package a language model, a grammar or a native runtime. `NativeIntentResolver`
+is trained from the synthetic examples in `intents.json`, and every produced call is checked against
+the closed `tools.json` before `AiPlanParser` accepts it.
 
-  `zie-run` built from `runtime/zie_run.cpp` at `af31fd7` against llama.cpp `b11500`; the model file
-  matched the manifest's SHA-256. Exit status 0 for every case. The answers are the model's, mistakes
-  included: it asks for no tool on "Is Zairenkai Core healthy?", and the injection attempt yields a
-  `fas.set_profile` request, which the app turns into a Core dry run that the user still has to
-  approve.
+`cases.json` holds the utterances used by `AiTest` and the App UI tests. Expected outcomes are
+asserted in the tests, not encoded in these files, so a fixture cannot authorize a device change.
+Writes still become Core dry runs and need the user's explicit approval plus Core's apply/verify.
