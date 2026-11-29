@@ -111,6 +111,7 @@ class AiUiTest {
         compose.onNodeWithContentDescription("Send").assertIsNotEnabled()
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("The App-owned intelligence assets could not be loaded", substring = true))
         compose.onNodeWithText("The local engine is not ready. The quick questions above open the relevant screen.").assertExists()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Why is my phone hot?"))
         compose.onNodeWithText("Why is my phone hot?").performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
         assertTrue(vm.transcript.value.isEmpty())
