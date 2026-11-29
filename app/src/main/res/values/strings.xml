@@ -438,7 +438,7 @@
     <string name="ai_prompt_root">Is root integration on?</string>
     <string name="ai_how">How it works</string>
     <string name="ai_how_device">Runs only on this device</string>
-    <string name="ai_how_device_body">Zairenkai's own resolver and closed tool list are packaged in the App. There is no GGUF file, model download or cloud AI.</string>
+    <string name="ai_how_device_body">Zairenkai\'s own resolver and closed tool list are packaged in the App. There is no GGUF file, model download or cloud AI.</string>
     <string name="ai_how_tools">Typed requests only</string>
     <string name="ai_how_tools_body">It can only ask for tools from a fixed list. It never runs commands or scripts.</string>
     <string name="ai_how_approve">You approve every change</string>
