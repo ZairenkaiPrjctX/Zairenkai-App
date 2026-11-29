@@ -136,13 +136,14 @@ ARTIFACT_ZIP=""
 # Exit 3 means no release pin is configured yet; any other verification error fails the build.
 if python3 "$ROOT/integration/scripts/fetch_module_artifact.py" "$LOCK" "$MOD_DIR" "$OUT/artifacts"; then
   MODULE_ARTIFACT_MODE=release
-  MODULE_ARTIFACT_TAG=$(python3 - "$LOCK" <<'PYTAG'
+  read -r MODULE_ARTIFACT_TAG MODULE_ARTIFACT_NAME < <(python3 - "$LOCK" <<'PYTAG'
 import json, sys
 m = next(c for c in json.load(open(sys.argv[1]))["components"] if c["id"] == "zairenkai-module")
-print(m["release_artifact"]["release_tag"])
+a = m["release_artifact"]
+print(a["release_tag"], a["asset_name"])
 PYTAG
 )
-  ARTIFACT_ZIP="$OUT/artifacts/zairenkai-${MODULE_ARTIFACT_TAG}.zip"
+  ARTIFACT_ZIP="$OUT/artifacts/$MODULE_ARTIFACT_NAME"
 else
   rc=$?
   [ "$rc" -eq 3 ] || exit "$rc"

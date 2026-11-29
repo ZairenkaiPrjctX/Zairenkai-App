@@ -19,9 +19,10 @@ import zipfile
 from pathlib import Path, PurePosixPath
 
 MODULES_REPO = "ZairenkaiPrjctX/Zairenkai-Modules"
+RELEASE_REPO = "ZairenkaiPrjctX/Zairenkai-Release"
 SHA1 = re.compile(r"^[0-9a-f]{40}$")
 SHA256 = re.compile(r"^[0-9a-f]{64}$")
-TAG = re.compile(r"^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$")
+TAG = re.compile(r"^module-v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$")
 ASSET = re.compile(r"^zairenkai-v\d+\.\d+\.\d+\.zip$")
 
 
@@ -44,17 +45,29 @@ def digest(b: bytes) -> str:
     return hashlib.sha256(b).hexdigest()
 
 
+def version_tuple(value: str) -> tuple[int, int, int] | None:
+    match = re.fullmatch(r"(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)", value)
+    return tuple(map(int, match.groups())) if match else None
+
+
 def validate_source_lock(source_lock: dict, expected_version: str) -> None:
-    """Keep source-built fallback and a release ZIP on the same module identity/version."""
+    """Keep the source-built fallback on the same module identity and an older-or-equal base.
+
+    The central Release workflow assigns a unique monotonic version above the version in
+    components.lock.json, so a release ZIP may be newer than its source base. It must never
+    be older, and it must never come from a different module identity.
+    """
     module = source_lock.get("module")
     if not isinstance(module, dict):
         fail("components.lock.json has no module identity")
     if module.get("id") != "zairenkai" or module.get("repository") != MODULES_REPO:
         fail("components.lock.json module id/repository differs from the allowlisted module")
-    if module.get("version") != expected_version:
+    source_version = version_tuple(str(module.get("version", "")))
+    release_version = version_tuple(expected_version)
+    if source_version is None or release_version is None or release_version < source_version:
         fail(
-            f"components.lock.json module version {module.get('version')!r} "
-            f"differs from the App lock {expected_version!r}"
+            f"components.lock.json module version {module.get('version')!r} is not a base "
+            f"for the App release version {expected_version!r}"
         )
 
 
@@ -117,10 +130,12 @@ def main(argv: list[str]) -> int:
         return 3
     if artifact.get("repository") != MODULES_REPO:
         fail("artifact repository is not the allowlisted Zairenkai Modules repository")
+    if artifact.get("release_repository") != RELEASE_REPO:
+        fail("artifact release repository is not the allowlisted central Release repository")
     tag = artifact.get("release_tag", "")
     version = module.get("module_version", "")
     name = artifact.get("asset_name", "")
-    if not TAG.fullmatch(tag) or tag != f"v{version}" or not ASSET.fullmatch(name) or name != f"zairenkai-{tag}.zip":
+    if not TAG.fullmatch(tag) or tag != f"module-v{version}" or not ASSET.fullmatch(name) or name != f"zairenkai-v{version}.zip":
         fail("unsafe or inconsistent release tag, module version or asset name")
     source_commit = module.get("commit", "")
     if not SHA1.fullmatch(source_commit):
@@ -131,7 +146,7 @@ def main(argv: list[str]) -> int:
         fail("manifest pin missing or malformed")
     if not SHA256.fullmatch(str(artifact.get("asset_sha256", ""))) or not isinstance(artifact.get("asset_size_bytes"), int):
         fail("asset SHA-256/size pin malformed")
-    prefix = f"https://github.com/{MODULES_REPO}/releases/download/{tag}/"
+    prefix = f"https://github.com/{RELEASE_REPO}/releases/download/{tag}/"
     raw_manifest = get_bytes(prefix + manifest_name)
     if digest(raw_manifest) != manifest_sha:
         fail("release artifact manifest digest differs from the App lock")
@@ -141,6 +156,8 @@ def main(argv: list[str]) -> int:
         fail(f"artifact manifest is invalid JSON: {exc}")
     if manifest.get("schema_version") != 1 or manifest.get("repository") != MODULES_REPO:
         fail("release manifest schema/repository mismatch")
+    if manifest.get("release_repository") != RELEASE_REPO:
+        fail("release manifest release repository mismatch")
     if manifest.get("release_tag") != tag or manifest.get("module_version") != version or manifest.get("source_commit") != source_commit:
         fail("release manifest tag, version or source commit differs from the App lock")
     version_code = manifest.get("module_version_code")

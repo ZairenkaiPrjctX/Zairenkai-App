@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 ZairenkaiPrjctX contributors
-"""Pin the latest *published* Zairenkai-Modules release with a verifiable artifact manifest.
+"""Pin the latest *published* Zairenkai module release with a verifiable artifact manifest.
 
 This script only edits the working tree. The App workflow opens a PR and explicitly runs the
 full-integration CI workflow against that branch; it never commits directly to dev.
@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parents[2]
 LOCK_PATH = ROOT / "integration/repository-lock.json"
 INVENTORY_PATH = ROOT / "integration/organization-repositories.json"
 MODULES_REPO = "ZairenkaiPrjctX/Zairenkai-Modules"
+RELEASE_REPO = "ZairenkaiPrjctX/Zairenkai-Release"
 EXPECTED_COMPONENTS = {
     "zairenkai-core": "ZairenkaiPrjctX/Zairenkai-Core",
     "zairenkai-fas": "ZairenkaiPrjctX/Zairenkai-FAS",
@@ -27,7 +28,7 @@ EXPECTED_COMPONENTS = {
 }
 SHA1 = re.compile(r"^[0-9a-f]{40}$")
 SHA256 = re.compile(r"^[0-9a-f]{64}$")
-TAG = re.compile(r"^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$")
+TAG = re.compile(r"^module-v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$")
 ASSET_NAME = re.compile(r"^zairenkai-v\d+\.\d+\.\d+\.zip$")
 
 
@@ -64,7 +65,7 @@ def sha256(data: bytes) -> str:
 
 
 def published_manifest_release() -> tuple[dict, dict, bytes] | None:
-    url = f"https://api.github.com/repos/{MODULES_REPO}/releases?per_page=100"
+    url = f"https://api.github.com/repos/{RELEASE_REPO}/releases?per_page=100"
     releases = api_json(url)
     if not isinstance(releases, list):
         raise SystemExit("artifact sync: GitHub releases response was not a list")
@@ -95,9 +96,11 @@ def validate_manifest(release: dict, manifest: dict, raw: bytes) -> dict:
     version_tuple = semver(tag)
     if version_tuple is None:
         raise SystemExit(f"artifact sync: invalid module release tag {tag!r}")
-    version = tag[1:]
+    version = tag.removeprefix("module-v")
     if manifest.get("schema_version") != 1 or manifest.get("repository") != MODULES_REPO:
         raise SystemExit("artifact sync: manifest schema/repository mismatch")
+    if manifest.get("release_repository") != RELEASE_REPO:
+        raise SystemExit("artifact sync: manifest release repository mismatch")
     if manifest.get("release_tag") != tag or manifest.get("module_version") != version:
         raise SystemExit("artifact sync: manifest tag/version does not match its GitHub release")
     source_commit = manifest.get("source_commit", "")
@@ -124,7 +127,7 @@ def validate_manifest(release: dict, manifest: dict, raw: bytes) -> dict:
     assets = manifest.get("assets")
     if not isinstance(assets, list):
         raise SystemExit("artifact sync: manifest assets is not a list")
-    asset_name = f"zairenkai-{tag}.zip"
+    asset_name = f"zairenkai-v{version}.zip"
     asset = next((a for a in assets if isinstance(a, dict) and a.get("name") == asset_name), None)
     if asset is None or not ASSET_NAME.fullmatch(asset_name):
         raise SystemExit(f"artifact sync: manifest does not declare {asset_name}")
@@ -141,7 +144,7 @@ def validate_manifest(release: dict, manifest: dict, raw: bytes) -> dict:
         "manifest_name": "artifact-manifest.json",
         "release_tag": tag,
         "component_commits": components,
-        "source_url": f"https://github.com/{MODULES_REPO}/releases/download/{tag}/{asset_name}",
+        "source_url": f"https://github.com/{RELEASE_REPO}/releases/download/{tag}/{asset_name}",
     }
 
 
@@ -193,6 +196,7 @@ def sync() -> bool:
     module["module_version_code"] = art["module_version_code"]
     module["release_artifact"] = {
         "repository": MODULES_REPO,
+        "release_repository": RELEASE_REPO,
         "release_tag": art["release_tag"],
         "asset_name": art["asset_name"],
         "asset_sha256": art["asset_sha256"],
@@ -203,7 +207,7 @@ def sync() -> bool:
     }
     module["note"] = (
         f"Synced to published module release {art['release_tag']} at immutable source commit {art['source_commit']}. "
-        "The App verifies artifact-manifest.json, zip size/SHA-256, module version, component commits and installer-source equality before packaging it."
+        "The App verifies artifact-manifest.json from the central Release repository, zip size/SHA-256, module version, component commits and installer-source equality before packaging it."
     )
     # The protocol clients and the packaged module must always share the same exact Core/FAS source SHAs.
     core_sha = art["component_commits"]["zairenkai-core"]["commit"]
