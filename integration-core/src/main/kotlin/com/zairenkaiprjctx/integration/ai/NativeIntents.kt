@@ -62,7 +62,16 @@ class NativeIntentCatalog(val intents: List<NativeIntent>) {
                         k to ((v as? JsonPrimitive)?.takeIf { it.isString }?.content
                             ?: throw AiFormatException("$id: $toolId argument $k is not a string"))
                     }.orEmpty()
-                    tool.argumentErrors(args).firstOrNull()?.let { throw AiFormatException(it) }
+                    // A required argument may be absent here: value_hints fill it from the
+                    // utterance at resolve time. Only supplied values must be closed enums.
+                    for ((argument, value) in args) {
+                        if (argument !in tool.parameters) {
+                            throw AiFormatException("$id: $toolId argument $argument is not declared")
+                        }
+                        if (value !in tool.parameters.getValue(argument)) {
+                            throw AiFormatException("$id: $toolId $argument=$value is not allowed")
+                        }
+                    }
                     AiCall(toolId, args)
                 }
                 if (calls.isEmpty() || calls.size > AiPlanParser.MAX_CALLS) throw AiFormatException("$id: call count out of range")
