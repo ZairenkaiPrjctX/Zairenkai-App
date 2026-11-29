@@ -20,6 +20,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ApplicationProvider
@@ -137,6 +138,7 @@ class RedesignTest {
         assertEquals(AvailabilityState.NOT_VERIFIED, c.registry.snapshot.value.availability(AI_CAPABILITY).state)
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("Questions are answered here from live Zairenkai data", substring = true))
         compose.onNodeWithText("Questions are answered here from live Zairenkai data, with no model download.").assertExists()
+        compose.onNodeWithText("Ask Zairenkai…").performTextInput("Why is my phone hot?")
         compose.onNodeWithContentDescription("Send").assertIsEnabled()
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("Why is my phone hot?"))
         // Invoke the card's semantic click directly: Compose 1.11/Robolectric touch hit-testing

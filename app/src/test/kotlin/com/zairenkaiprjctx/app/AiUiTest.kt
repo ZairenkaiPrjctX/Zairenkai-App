@@ -109,7 +109,7 @@ class AiUiTest {
         val vm = AiViewModel(host = host(), io = Dispatchers.Unconfined)
         show(vm, AvailabilityState.INITIALIZATION_FAILED)
         compose.onNodeWithContentDescription("Send").assertIsNotEnabled()
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText("The App-owned intelligence assets could not be loaded"))
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("The App-owned intelligence assets could not be loaded", substring = true))
         compose.onNodeWithText("The local engine is not ready. The quick questions above open the relevant screen.").assertExists()
         compose.onNodeWithText("Why is my phone hot?").performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
